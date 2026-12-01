@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Reyhan ♥ Sen" />
+  <title>Reyhan ♥ Sen — İkili Arcade Salonu</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #0b0818;
+      --bg-panel: #14102b;
+      --p1: #38e8ff;
+      --p2: #ff4d8d;
+      --gold: #ffd166;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 18% 12%, rgba(56, 232, 255, 0.14), transparent 40%),
+                  radial-gradient(circle at 82% 14%, rgba(255, 77, 141, 0.16), transparent 42%),
+                  radial-gradient(circle at 50% 95%, rgba(168, 85, 247, 0.15), transparent 48%),
+                  var(--bg-deep);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .glass-panel {
+      background: rgba(20, 16, 43, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    }
+    .game-tab, .mode-btn {
+      transition: all 0.18s ease;
+    }
+    .game-tab.active, .mode-btn.active {
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.22), rgba(255, 77, 141, 0.24));
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      box-shadow: 0 0 20px rgba(255, 77, 141, 0.18);
+    }
+    .touch-btn {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+    .touch-btn:active, .touch-btn.pressed {
+      transform: scale(0.95);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    .name-input {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 16px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .name-input:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.11);
+    }
+    /* iOS + Desktop Fullscreen Stage */
+    #mainStage.is-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      border-radius: 0;
+      border: none;
+      background: #0b0818;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+    #mainStage.is-fullscreen #stageWrap {
+      flex: 1 1 auto;
+      aspect-ratio: auto;
+      max-height: none;
+      min-height: 0;
+    }
+    body.no-scroll {
+      overflow: hidden;
+      position: fixed;
+      width: 100%;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-500/30 selection:text-white">
+  <div class="max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-6 flex flex-col gap-3.5">
+
+    <!-- Header & Overall Scoreboard -->
+    <header class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-400/25 via-fuchsia-500/25 to-pink-500/30 border border-white/15 flex items-center justify-center text-xl shadow-inner">
+            🕹️
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+              <span id="titleP1" class="text-cyan-300">Sen</span>
+              <span class="text-pink-400 mx-1">♥</span>
+              <span id="titleP2" class="text-pink-300">Reyhan</span>
+              <span class="text-slate-400 font-semibold text-sm sm:text-base">· İkili Arcade</span>
+            </h1>
+            <p class="text-xs text-slate-400">6 iki kişilik neon oyun · Uzaktan 2 telefon veya tek ekran</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="soundToggle" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">Ses Açık</span>
+          </button>
+          <button id="settingsToggle" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition">
+            <span>⚙️</span>
+            <span>Özelleştir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Play Mode Switcher -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="modeOnlineBtn" type="button" class="mode-btn active rounded-xl px-3 py-2 border border-white/10 bg-white/5 text-xs sm:text-sm font-bold text-slate-200 flex items-center justify-center gap-2">
+          <span>📱</span>
+          <span>Uzaktan (2 Telefon)</span>
+        </button>
+        <button id="modeLocalBtn" type="button" class="mode-btn rounded-xl px-3 py-2 border border-white/10 bg-white/5 text-xs sm:text-sm font-bold text-slate-300 flex items-center justify-center gap-2">
+          <span>🖥️</span>
+          <span>Tek Cihaz (Yan Yana)</span>
+        </button>
+      </div>
+
+      <!-- Remote 2-Phone Connection Panel -->
+      <section id="onlinePanel" class="rounded-xl bg-black/30 border border-white/10 p-3 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="netDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+            <span id="netStatusText" class="text-xs sm:text-sm font-semibold text-slate-200">Oda kurun veya Reyhan'ın oda kodunu girin</span>
+          </div>
+          <button id="disconnectBtn" type="button" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/30 text-xs font-bold text-rose-200 transition">
+            Bağlantıyı Kes
+          </button>
+        </div>
+
+        <div id="roomSetupBox" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="rounded-xl bg-cyan-500/10 border border-cyan-400/25 p-2.5 flex flex-col gap-2">
+            <div class="text-xs font-bold text-cyan-300">1. Telefon · Oda Kur (Ev Sahibi)</div>
+            <button id="createRoomBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-cyan-500/30 hover:bg-cyan-500/40 border border-cyan-300/40 text-xs font-extrabold text-white transition">
+              Oda Kodu Oluştur
+            </button>
+            <div id="hostCodeBox" class="hidden flex items-center justify-between gap-2 bg-black/35 rounded-lg px-2.5 py-1.5 border border-cyan-400/30">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-slate-400">Oda Kodu</div>
+                <div id="hostCodeText" class="font-mono-num text-lg font-extrabold text-cyan-300 tracking-widest">----</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button id="copyCodeBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white transition">
+                  Kodu Kopyala
+                </button>
+                <button id="copyLinkBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-pink-500/30 hover:bg-pink-500/45 border border-pink-400/35 text-[11px] font-bold text-pink-100 transition">
+                  Linki Kopyala
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-pink-500/10 border border-pink-400/25 p-2.5 flex flex-col gap-2">
+            <div class="text-xs font-bold text-pink-300">2. Telefon · Odaya Katıl (Reyhan)</div>
+            <div class="flex items-center gap-2">
+              <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="6" placeholder="4 haneli kod (örn. 4829)" class="name-input flex-1 rounded-lg px-2.5 py-2 text-sm font-mono-num text-white placeholder:text-slate-500" />
+              <button id="joinRoomBtn" type="button" class="px-3.5 py-2 rounded-lg bg-pink-500/35 hover:bg-pink-500/50 border border-pink-300/40 text-xs font-extrabold text-white transition shrink-0">
+                Bağlan
+              </button>
+            </div>
+            <div id="netErrorBox" class="hidden text-[11px] text-amber-200 bg-amber-500/15 border border-amber-400/30 rounded-lg px-2.5 py-1.5 leading-snug"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Overall Series Scorebar -->
+      <div class="grid grid-cols-3 items-center gap-2 bg-black/25 rounded-xl px-3 py-2 border border-white/5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#38e8ff] shrink-0"></span>
+          <span id="boardNameP1" class="text-xs sm:text-sm font-bold text-cyan-200 truncate">Sen</span>
+          <span id="seriesScoreP1" class="font-mono-num text-base sm:text-xl font-extrabold text-cyan-300 ml-auto">0</span>
+        </div>
+
+        <div class="text-center flex flex-col items-center">
+          <span class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Genel Seri</span>
+          <button id="resetSeriesBtn" type="button" class="text-[11px] text-slate-400 hover:text-pink-300 underline decoration-dotted transition">
+            Sıfırla
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="seriesScoreP2" class="font-mono-num text-base sm:text-xl font-extrabold text-pink-300 mr-auto">0</span>
+          <span id="boardNameP2" class="text-xs sm:text-sm font-bold text-pink-200 truncate">Reyhan</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-pink-400 shadow-[0_0_8px_#ff4d8d] shrink-0"></span>
+        </div>
+      </div>
+
+      <!-- Collapsible Personalization Drawer -->
+      <div id="settingsPanel" class="hidden pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div>
+          <label for="inputP1" class="block text-[11px] font-semibold text-cyan-300 mb-1">1. Oyuncu Adı (Mavi)</label>
+          <input id="inputP1" type="text" maxlength="14" value="Sen" class="name-input w-full rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label for="inputP2" class="block text-[11px] font-semibold text-pink-300 mb-1">2. Oyuncu Adı (Pembe)</label>
+          <input id="inputP2" type="text" maxlength="14" value="Reyhan" class="name-input w-full rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+        <div>
+          <label for="inputReward" class="block text-[11px] font-semibold text-amber-300 mb-1">Kazananın Ödülü / İddia</label>
+          <input id="inputReward" type="text" maxlength="40" value="Kahveler kaybedenden ☕" class="name-input w-full rounded-lg px-2.5 py-1.5 text-white" />
+        </div>
+      </div>
+    </header>
+
+    <!-- Game Switcher Tabs (6 Games) -->
+    <nav class="grid grid-cols-2 sm:grid-cols-3 gap-2" aria-label="Oyun Seçimi">
+      <button type="button" data-game="hockey" class="game-tab active glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">🏒</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Kalp Hokeyi</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">5 golde zafer</div>
+        </div>
+      </button>
+
+      <button type="button" data-game="stars" class="game-tab glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">⭐</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Yıldız Avı</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">45 sn arena yarışı</div>
+        </div>
+      </button>
+
+      <button type="button" data-game="reflex" class="game-tab glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">⚡</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Refleks Düellosu</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">3 turda en hızlı</div>
+        </div>
+      </button>
+
+      <button type="button" data-game="pool" class="game-tab glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">🎱</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Mini Bilardo</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">Çek-bırak vuruş</div>
+        </div>
+      </button>
+
+      <button type="button" data-game="bowling" class="game-tab glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">🎳</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Neon Bowling</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">5 tur lobut</div>
+        </div>
+      </button>
+
+      <button type="button" data-game="archery" class="game-tab glass-panel rounded-xl px-3 py-2 text-left flex items-center gap-2.5 border border-white/10">
+        <span class="text-xl leading-none">🏹</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold truncate">Okla Avlanma</div>
+          <div class="text-[10px] sm:text-xs text-slate-400 truncate">45 sn hedef avı</div>
+        </div>
+      </button>
+    </nav>
+
+    <!-- Main Game Stage (supports iOS + Desktop Fullscreen) -->
+    <main id="mainStage" class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-col gap-2.5">
+      <!-- Live Round HUD & Action Buttons -->
+      <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 sm:gap-2.5">
+          <div class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/30 flex items-center gap-1.5">
+            <span id="hudNameP1" class="text-xs font-bold text-cyan-200 max-w-[68px] truncate">Sen</span>
+            <span id="hudScoreP1" class="font-mono-num text-sm sm:text-base font-extrabold text-cyan-300">0</span>
+          </div>
+          <div id="hudCenter" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] sm:text-xs font-semibold text-amber-200 font-mono-num">
+            İlk 5 Kazanır
+          </div>
+          <div class="px-2.5 py-1 rounded-lg bg-pink-500/15 border border-pink-400/30 flex items-center gap-1.5">
+            <span id="hudScoreP2" class="font-mono-num text-sm sm:text-base font-extrabold text-pink-300">0</span>
+            <span id="hudNameP2" class="text-xs font-bold text-pink-200 max-w-[68px] truncate">Reyhan</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button id="fullscreenBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-bold text-white flex items-center gap-1 transition" title="Tam Ekran">
+            <span id="fsIcon">↗</span>
+            <span id="fsLabel">Tam Ekran</span>
+          </button>
+          <button id="pauseBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 border border-white/15 text-xs font-semibold text-white transition disabled:opacity-40" disabled>
+            Duraklat
+          </button>
+          <button id="restartBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500/80 to-pink-500/80 hover:from-cyan-400 hover:to-pink-400 text-xs font-bold text-white shadow transition">
+            Yeniden
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="stageWrap" class="relative w-full aspect-[16/10] sm:aspect-[16/9] min-h-[260px] max-h-[520px] rounded-xl overflow-hidden border border-white/12 bg-[#090614] shadow-inner">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- Start / Pause / Victory Overlay -->
+        <div id="stageOverlay" class="absolute inset-0 bg-[#0b0818]/84 backdrop-blur-sm flex flex-col items-center justify-center p-5 text-center transition-opacity">
+          <div id="overlayBadge" class="px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/35 text-pink-200 text-xs font-bold mb-2">
+            İKİ KİŞİLİK ARCADE
+          </div>
+          <h2 id="overlayTitle" class="text-xl sm:text-3xl font-extrabold text-white tracking-tight mb-1.5">
+            Kalp Hokeyi
+          </h2>
+          <p id="overlayDesc" class="text-xs sm:text-sm text-slate-300 max-w-md mb-4 leading-relaxed">
+            Parlayan kalp diskini rakibinin kalesine gönder! Parmağınla sürükle veya tuşlarla oyna, 5 gole ilk ulaşan kazansın.
+          </p>
+          <div id="overlayRewardBox" class="hidden mb-4 px-4 py-2 rounded-xl bg-amber-400/15 border border-amber-300/35 text-amber-200 text-xs sm:text-sm font-semibold">
+            🏆 Ödül: <span id="overlayRewardText"></span>
+          </div>
+          <div id="overlayControlsHint" class="grid grid-cols-2 gap-2.5 w-full max-w-md mb-5 text-xs">
+            <div class="rounded-xl bg-cyan-500/10 border border-cyan-400/25 p-2.5">
+              <div id="hintP1Name" class="font-bold text-cyan-300 mb-0.5">Sen</div>
+              <div id="hintP1Keys" class="text-slate-300 font-mono-num">W / S veya Sürükle</div>
+            </div>
+            <div class="rounded-xl bg-pink-500/10 border border-pink-400/25 p-2.5">
+              <div id="hintP2Name" class="font-bold text-pink-300 mb-0.5">Reyhan</div>
+              <div id="hintP2Keys" class="text-slate-300 font-mono-num">↑ / ↓ veya Sürükle</div>
+            </div>
+          </div>
+          <button id="overlayPrimaryBtn" type="button" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-pink-500 hover:brightness-110 text-sm sm:text-base font-extrabold text-white shadow-lg shadow-pink-500/25 transition active:scale-95">
+            Oyuna Başla ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- On-Screen Touch / Click Controls -->
+      <div id="touchControls" class="grid grid-cols-2 gap-3 pt-0.5 shrink-0"></div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl bg-slate-900/95 border border-white/20 text-xs font-bold text-white shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-[120]">
+      Kopyalandı!
+    </div>
+
+    <footer class="text-center text-xs text-slate-400 pb-2">
+      Tam ekran butonuyla oyunu iPhone'da tüm ekrana yayabilir, parmağınızla sürükleyip bırakarak oynayabilirsiniz.
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      // --- State & Persistence ---
+      const STORAGE_KEY = 'reyhan_sen_arcade_v3';
+      const PEER_PREFIX = 'reyhan-sen-arcade-';
+
+      const state = {
+        p1Name: 'Sen',
+        p2Name: 'Reyhan',
+        reward: 'Kahveler kaybedenden ☕',
+        seriesP1: 0,
+        seriesP2: 0,
+        soundOn: true,
+        activeGame: 'hockey',
+        status: 'idle',
+        playMode: 'online',
+        netRole: 'none',
+        netConnected: false,
+        roomCode: '',
+        isFullscreen: false,
+      };
+
+      const net = {
+        peer: null,
+        conn: null,
+        syncAccum: 0,
+        remoteInput: { up: false, down: false, left: false, right: false, dragX: null, dragY: null },
+        localDrag: { active: false, startX: null, startY: null, x: null, y: null },
+        guestSnapshot: null,
+        lastOverlay: null,
+      };
+
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.p1Name === 'string' && parsed.p1Name.trim()) state.p1Name = parsed.p1Name.trim().slice(0, 14);
+          if (typeof parsed.p2Name === 'string' && parsed.p2Name.trim()) state.p2Name = parsed.p2Name.trim().slice(0, 14);
+          if (typeof parsed.reward === 'string') state.reward = parsed.reward.slice(0, 40);
+          if (typeof parsed.seriesP1 === 'number') state.seriesP1 = Math.max(0, parsed.seriesP1);
+          if (typeof parsed.seriesP2 === 'number') state.seriesP2 = Math.max(0, parsed.seriesP2);
+          if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+        } catch (_) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            p1Name: state.p1Name,
+            p2Name: state.p2Name,
+            reward: state.reward,
+            seriesP1: state.seriesP1,
+            seriesP2: state.seriesP2,
+            soundOn: state.soundOn,
+          }));
+        } catch (_) {}
+      }
+
+      // --- Toast & Clipboard ---
+      let toastTimer = null;
+      const toastEl = document.getElementById('toast');
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('opacity-0'), 2000);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg);
+        } catch (_) {
+          showToast('Kopyalanamadı, kodu elle paylaşabilirsiniz.');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // --- Web Audio Synthesizer ---
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function playTone(freq, duration = 0.09, type = 'sine', gainVal = 0.12, slideTo = null) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      const rawSfx = {
+        hit: () => playTone(420, 0.07, 'triangle', 0.13, 620),
+        wall: () => playTone(240, 0.06, 'sine', 0.09, 180),
+        star: () => playTone(660, 0.08, 'triangle', 0.11, 880),
+        bow: () => playTone(320, 0.1, 'triangle', 0.11, 140),
+        pin: () => playTone(560, 0.07, 'square', 0.08, 320),
+        heart: () => {
+          playTone(523.25, 0.09, 'sine', 0.12);
+          setTimeout(() => playTone(783.99, 0.14, 'triangle', 0.13), 65);
+        },
+        bad: () => playTone(160, 0.18, 'sawtooth', 0.1, 90),
+        score: () => {
+          playTone(440, 0.1, 'triangle', 0.13);
+          setTimeout(() => playTone(659.25, 0.16, 'triangle', 0.14), 85);
+        },
+        go: () => playTone(880, 0.16, 'square', 0.1, 1046),
+        win: () => {
+          [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => setTimeout(() => playTone(n, 0.18, 'triangle', 0.14), i * 95));
+        },
+      };
+
+      function triggerSfx(name) {
+        if (rawSfx[name]) rawSfx[name]();
+        if (state.netRole === 'host' && state.netConnected) sendNet({ type: 'sfx', name });
+      }
+
+      // --- DOM Refs ---
+      const mainStage = document.getElementById('mainStage');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const fsIcon = document.getElementById('fsIcon');
+      const fsLabel = document.getElementById('fsLabel');
+
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+      const stageOverlay = document.getElementById('stageOverlay');
+      const overlayBadge = document.getElementById('overlayBadge');
+      const overlayTitle = document.getElementById('overlayTitle');
+      const overlayDesc = document.getElementById('overlayDesc');
+      const overlayRewardBox = document.getElementById('overlayRewardBox');
+      const overlayRewardText = document.getElementById('overlayRewardText');
+      const overlayControlsHint = document.getElementById('overlayControlsHint');
+      const hintP1Name = document.getElementById('hintP1Name');
+      const hintP2Name = document.getElementById('hintP2Name');
+      const hintP1Keys = document.getElementById('hintP1Keys');
+      const hintP2Keys = document.getElementById('hintP2Keys');
+      const overlayPrimaryBtn = document.getElementById('overlayPrimaryBtn');
+
+      const titleP1 = document.getElementById('titleP1');
+      const titleP2 = document.getElementById('titleP2');
+      const boardNameP1 = document.getElementById('boardNameP1');
+      const boardNameP2 = document.getElementById('boardNameP2');
+      const seriesScoreP1 = document.getElementById('seriesScoreP1');
+      const seriesScoreP2 = document.getElementById('seriesScoreP2');
+      const hudNameP1 = document.getElementById('hudNameP1');
+      const hudNameP2 = document.getElementById('hudNameP2');
+      const hudScoreP1 = document.getElementById('hudScoreP1');
+      const hudScoreP2 = document.getElementById('hudScoreP2');
+      const hudCenter = document.getElementById('hudCenter');
+
+      const modeOnlineBtn = document.getElementById('modeOnlineBtn');
+      const modeLocalBtn = document.getElementById('modeLocalBtn');
+      const onlinePanel = document.getElementById('onlinePanel');
+      const netDot = document.getElementById('netDot');
+      const netStatusText = document.getElementById('netStatusText');
+      const disconnectBtn = document.getElementById('disconnectBtn');
+      const roomSetupBox = document.getElementById('roomSetupBox');
+      const createRoomBtn = document.getElementById('createRoomBtn');
+      const hostCodeBox = document.getElementById('hostCodeBox');
+      const hostCodeText = document.getElementById('hostCodeText');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+      const copyLinkBtn = document.getElementById('copyLinkBtn');
+      const joinCodeInput = document.getElementById('joinCodeInput');
+      const joinRoomBtn = document.getElementById('joinRoomBtn');
+      const netErrorBox = document.getElementById('netErrorBox');
+
+      const pauseBtn = document.getElementById('pauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const soundToggle = document.getElementById('soundToggle');
+      const soundIcon = document.getElementById('soundIcon');
+      const soundLabel = document.getElementById('soundLabel');
+      const settingsToggle = document.getElementById('settingsToggle');
+      const settingsPanel = document.getElementById('settingsPanel');
+      const resetSeriesBtn = document.getElementById('resetSeriesBtn');
+      const inputP1 = document.getElementById('inputP1');
+      const inputP2 = document.getElementById('inputP2');
+      const inputReward = document.getElementById('inputReward');
+      const touchControls = document.getElementById('touchControls');
+      const gameTabs = Array.from(document.querySelectorAll('.game-tab'));
+
+      // --- Fullscreen (Works on BOTH iPhone iOS Safari & Desktop) ---
+      function setFullscreen(on) {
+        state.isFullscreen = !!on;
+        mainStage.classList.toggle('is-fullscreen', state.isFullscreen);
+        document.body.classList.toggle('no-scroll', state.isFullscreen);
+        fsIcon.textContent = state.isFullscreen ? '✕' : '↗';
+        fsLabel.textContent = state.isFullscreen ? 'Çık' : 'Tam Ekran';
+
+        if (state.isFullscreen) {
+          const el = document.documentElement;
+          if (el.requestFullscreen) {
+            try { el.requestFullscreen().catch(() => {}); } catch (_) {}
+          }
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          try { document.exitFullscreen().catch(() => {}); } catch (_) {}
+        }
+        setTimeout(resizeCanvas, 60);
+      }
+
+      fullscreenBtn.addEventListener('click', () => {
+        ensureAudio();
+        setFullscreen(!state.isFullscreen);
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement && state.isFullscreen) {
+          setFullscreen(false);
+        }
+      });
+
+      // --- Canvas Sizing ---
+      let W = 800;
+      let H = 450;
+      let dpr = 1;
+
+      function resizeCanvas() {
+        const rect = stageWrap.getBoundingClientRect();
+        W = Math.max(300, Math.floor(rect.width));
+        H = Math.max(220, Math.floor(rect.height));
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (games[state.activeGame] && games[state.activeGame].onResize) {
+          games[state.activeGame].onResize();
+        }
+        renderCurrentFrame();
+      }
+
+      // --- PeerJS Networking ---
+      function setNetError(msg) {
+        if (!msg) {
+          netErrorBox.classList.add('hidden');
+          netErrorBox.textContent = '';
+        } else {
+          netErrorBox.classList.remove('hidden');
+          netErrorBox.textContent = msg;
+        }
+      }
+
+      function updateNetUI() {
+        if (state.netConnected) {
+          netDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          const roleLabel = state.netRole === 'host' ? `${state.p1Name} (Ev Sahibi)` : `${state.p2Name} (Misafir)`;
+          netStatusText.textContent = `Bağlandı · Oda #${state.roomCode} · ${roleLabel}`;
+          roomSetupBox.classList.add('hidden');
+          disconnectBtn.classList.remove('hidden');
+        } else if (state.netRole === 'host' && state.roomCode) {
+          netDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse';
+          netStatusText.textContent = `Oda #${state.roomCode} açık — ${state.p2Name} bekleniyor...`;
+          roomSetupBox.classList.remove('hidden');
+          hostCodeBox.classList.remove('hidden');
+          hostCodeText.textContent = state.roomCode;
+          disconnectBtn.classList.remove('hidden');
+        } else {
+          netDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+          netStatusText.textContent = `Oda kurun veya ${state.p2Name}'ın oda kodunu girin`;
+          roomSetupBox.classList.remove('hidden');
+          hostCodeBox.classList.add('hidden');
+          disconnectBtn.classList.add('hidden');
+        }
+
+        const guestLocked = state.playMode === 'online' && state.netRole === 'guest' && state.netConnected;
+        gameTabs.forEach((t) => { t.disabled = guestLocked; t.style.opacity = guestLocked ? '0.65' : '1'; });
+        restartBtn.disabled = guestLocked;
+        if (guestLocked) pauseBtn.disabled = true;
+      }
+
+      function cleanupNet() {
+        if (net.conn) { try { net.conn.close(); } catch (_) {} net.conn = null; }
+        if (net.peer) { try { net.peer.destroy(); } catch (_) {} net.peer = null; }
+        state.netRole = 'none';
+        state.netConnected = false;
+        state.roomCode = '';
+        net.guestSnapshot = null;
+        net.remoteInput = { up: false, down: false, left: false, right: false, dragX: null, dragY: null };
+        setNetError('');
+        updateNetUI();
+        syncNamesAndScores();
+      }
+
+      function sendNet(payload) {
+        if (net.conn && net.conn.open) {
+          try { net.conn.send(payload); } catch (_) {}
+        }
+      }
+
+      function sendMetaToGuest() {
+        if (state.netRole !== 'host' || !state.netConnected) return;
+        sendNet({
+          type: 'meta',
+          activeGame: state.activeGame,
+          status: state.status,
+          p1Name: state.p1Name,
+          p2Name: state.p2Name,
+          reward: state.reward,
+          seriesP1: state.seriesP1,
+          seriesP2: state.seriesP2,
+          overlay: net.lastOverlay,
+        });
+      }
+
+      function sendGuestInput() {
+        if (state.netRole !== 'guest' || !state.netConnected) return;
+        sendNet({
+          type: 'input',
+          up: !!(keys['ArrowUp'] || keys['KeyW'] || touchState.p2Up),
+          down: !!(keys['ArrowDown'] || keys['KeyS'] || touchState.p2Down),
+          left: !!(keys['ArrowLeft'] || keys['KeyA'] || touchState.p2Left),
+          right: !!(keys['ArrowRight'] || keys['KeyD'] || touchState.p2Right),
+          dragX: net.localDrag.active ? net.localDrag.x : null,
+          dragY: net.localDrag.active ? net.localDrag.y : null,
+        });
+      }
+
+      function setupConnectionEvents(conn) {
+        net.conn = conn;
+        conn.on('open', () => {
+          state.netConnected = true;
+          setNetError('');
+          updateNetUI();
+          syncNamesAndScores();
+          triggerSfx('heart');
+          showToast('İki telefon bağlandı! 🎉');
+          if (state.netRole === 'host') sendMetaToGuest();
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || typeof msg !== 'object') return;
+          if (state.netRole === 'host') {
+            if (msg.type === 'input') {
+              net.remoteInput.up = !!msg.up;
+              net.remoteInput.down = !!msg.down;
+              net.remoteInput.left = !!msg.left;
+              net.remoteInput.right = !!msg.right;
+              net.remoteInput.dragX = typeof msg.dragX === 'number' ? msg.dragX : null;
+              net.remoteInput.dragY = typeof msg.dragY === 'number' ? msg.dragY : null;
+            } else if (msg.type === 'reflexTap' && state.activeGame === 'reflex' && state.status === 'playing') {
+              games.reflex.trigger(2);
+            } else if (msg.type === 'poolShoot' && state.activeGame === 'pool' && state.status === 'playing') {
+              games.pool.shootFromRemote(msg.vx, msg.vy);
+            } else if (msg.type === 'bowlThrow' && state.activeGame === 'bowling' && state.status === 'playing') {
+              games.bowling.throwFromRemote(msg.nx, msg.nvx, msg.power);
+            } else if (msg.type === 'arrowShoot' && state.activeGame === 'archery' && state.status === 'playing') {
+              games.archery.fireArrow(2, msg.vx, msg.vy);
+            }
+          } else if (state.netRole === 'guest') {
+            if (msg.type === 'meta') {
+              state.activeGame = msg.activeGame || state.activeGame;
+              state.status = msg.status || 'idle';
+              state.p1Name = msg.p1Name || state.p1Name;
+              state.p2Name = msg.p2Name || state.p2Name;
+              state.reward = typeof msg.reward === 'string' ? msg.reward : state.reward;
+              state.seriesP1 = msg.seriesP1 ?? state.seriesP1;
+              state.seriesP2 = msg.seriesP2 ?? state.seriesP2;
+              inputP1.value = state.p1Name;
+              inputP2.value = state.p2Name;
+              inputReward.value = state.reward;
+              gameTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-game') === state.activeGame));
+              syncNamesAndScores();
+              if (state.status === 'playing') {
+                hideOverlay();
+              } else if (msg.overlay) {
+                showOverlay({
+                  ...msg.overlay,
+                  btnText: `${state.p1Name} başlatınca oyun başlar...`,
+                  guestWait: true,
+                });
+              }
+              renderCurrentFrame();
+            } else if (msg.type === 'snap') {
+              net.guestSnapshot = msg;
+              hudScoreP1.textContent = String(msg.s1 ?? 0);
+              hudScoreP2.textContent = String(msg.s2 ?? 0);
+              if (msg.hudCenter) hudCenter.textContent = msg.hudCenter;
+              renderCurrentFrame();
+            } else if (msg.type === 'sfx' && rawSfx[msg.name]) {
+              rawSfx[msg.name]();
+            }
+          }
+        });
+
+        conn.on('close', () => {
+          showToast('Karşı tarafın bağlantısı kesildi.');
+          cleanupNet();
+        });
+        conn.on('error', () => setNetError('Bağlantı koptu. Aynı oda koduyla tekrar deneyebilirsiniz.'));
+      }
+
+      function createOnlineRoom() {
+        ensureAudio();
+        setNetError('');
+        if (typeof window.Peer !== 'function') {
+          setNetError('Bağlantı kütüphanesi yüklenemedi. Dosyayı canlı bir web linkinden açtığınızda iki telefon doğrudan bağlanır.');
+          return;
+        }
+        cleanupNet();
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        state.roomCode = code;
+        state.netRole = 'host';
+        updateNetUI();
+
+        try {
+          const peer = new window.Peer(PEER_PREFIX + code, { debug: 0 });
+          net.peer = peer;
+          peer.on('open', () => { updateNetUI(); showToast(`Oda #${code} açıldı!`); });
+          peer.on('connection', (conn) => {
+            if (net.conn && net.conn.open) { conn.close(); return; }
+            setupConnectionEvents(conn);
+          });
+          peer.on('error', (err) => {
+            if (err && err.type === 'unavailable-id') { createOnlineRoom(); return; }
+            setNetError('Canlı oda sunucusuna şu an ulaşılamadı. Ücretsiz bir web linkinden (Neocities veya GitHub Pages) iki iPhone ile açtığınızda oda kodu doğrudan çalışır.');
+          });
+        } catch (_) {
+          setNetError('Oda başlatılamadı.');
+        }
+      }
+
+      function joinOnlineRoom() {
+        ensureAudio();
+        setNetError('');
+        const code = joinCodeInput.value.replace(/\D/g, '').trim();
+        if (code.length < 4) { setNetError('Lütfen 4 haneli oda kodunu girin.'); return; }
+        if (typeof window.Peer !== 'function') { setNetError('Bağlantı kütüphanesi yüklenemedi.'); return; }
+        cleanupNet();
+        state.roomCode = code;
+        state.netRole = 'guest';
+        netStatusText.textContent = `Oda #${code} aranıyor...`;
+
+        try {
+          const peer = new window.Peer({ debug: 0 });
+          net.peer = peer;
+          peer.on('open', () => setupConnectionEvents(peer.connect(PEER_PREFIX + code, { reliable: true })));
+          peer.on('error', () => {
+            setNetError(`Oda #${code} bulunamadı. Kodu kontrol edip tekrar deneyin.`);
+            state.netRole = 'none';
+            state.roomCode = '';
+            updateNetUI();
+          });
+        } catch (_) {
+          setNetError('Odaya bağlanılamadı.');
+        }
+      }
+
+      // --- Input Handling ---
+      const keys = Object.create(null);
+      const touchState = {
+        p1Up: false, p1Down: false, p1Left: false, p1Right: false,
+        p2Up: false, p2Down: false, p2Left: false, p2Right: false,
+      };
+      const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+        if (e.code === 'Escape' && state.isFullscreen) { setFullscreen(false); return; }
+        if (PREVENT_KEYS.has(e.code)) e.preventDefault();
+
+        if (!keys[e.code]) {
+          keys[e.code] = true;
+          if (state.netRole === 'guest' && state.netConnected) {
+            sendGuestInput();
+            if (state.activeGame === 'reflex' && (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyL' || e.code === 'ArrowUp')) {
+              sendNet({ type: 'reflexTap' });
+            }
+            return;
+          }
+          if (state.status === 'playing' && state.activeGame === 'reflex') {
+            if (e.code === 'Space' || e.code === 'KeyA' || e.code === 'KeyW') games.reflex.trigger(1);
+            else if (state.playMode === 'local' && (e.code === 'Enter' || e.code === 'KeyL' || e.code === 'ArrowUp')) games.reflex.trigger(2);
+          }
+        }
+        if (e.code === 'KeyP' && state.netRole !== 'guest' && (state.status === 'playing' || state.status === 'paused')) togglePause();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+        if (state.netRole === 'guest' && state.netConnected) sendGuestInput();
+      });
+
+      function getNormPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          nx: Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)),
+          ny: Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height)),
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        ensureAudio();
+        if (state.status !== 'playing') return;
+        const { nx, ny } = getNormPos(e);
+
+        if (state.activeGame === 'reflex') {
+          if (state.netRole === 'guest' && state.netConnected) sendNet({ type: 'reflexTap' });
+          else if (state.netRole === 'host' && state.netConnected) games.reflex.trigger(1);
+          else games.reflex.trigger(nx < 0.5 ? 1 : 2);
+          return;
+        }
+
+        net.localDrag = { active: true, startX: nx, startY: ny, x: nx, y: ny };
+        if (games[state.activeGame].onPointerDown) games[state.activeGame].onPointerDown(nx, ny);
+        if (state.netRole === 'guest' && state.netConnected) sendGuestInput();
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!net.localDrag.active || state.status !== 'playing') return;
+        const { nx, ny } = getNormPos(e);
+        net.localDrag.x = nx;
+        net.localDrag.y = ny;
+        if (games[state.activeGame].onPointerMove) games[state.activeGame].onPointerMove(nx, ny);
+        if (state.netRole === 'guest' && state.netConnected) sendGuestInput();
+      });
+
+      const endCanvasDrag = () => {
+        if (!net.localDrag.active) return;
+        const { startX, startY, x, y } = net.localDrag;
+        net.localDrag = { active: false, startX: null, startY: null, x: null, y: null };
+        if (state.status === 'playing' && games[state.activeGame].onPointerUp) {
+          games[state.activeGame].onPointerUp(startX, startY, x, y);
+        }
+        if (state.netRole === 'guest' && state.netConnected) sendGuestInput();
+      };
+      canvas.addEventListener('pointerup', endCanvasDrag);
+      canvas.addEventListener('pointercancel', endCanvasDrag);
+
+      // --- Shared FX & Drawing Helpers ---
+      let particles = [];
+      let floaters = [];
+
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 190;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.45 + Math.random() * 0.35,
+            maxLife: 0.8,
+            size: 2 + Math.random() * 3.5,
+            color,
+          });
+        }
+      }
+
+      function spawnFloater(x, y, text, color) {
+        floaters.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
+      }
+
+      function updateFX(dt) {
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt; p.y += p.vy * dt;
+          p.vx *= 0.96; p.vy *= 0.96; p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floaters.length - 1; i >= 0; i--) {
+          const f = floaters[i];
+          f.y -= 42 * dt; f.life -= dt;
+          if (f.life <= 0) floaters.splice(i, 1);
+        }
+      }
+
+      function drawFX() {
+        for (const p of particles) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        for (const f of floaters) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+          ctx.font = '800 15px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = f.color;
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        }
+      }
+
+      function drawHeart(x, y, size, fill, glow) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 14; }
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        const s = size * 0.55;
+        ctx.moveTo(0, s * 0.65);
+        ctx.bezierCurveTo(-s * 1.4, -s * 0.2, -s * 0.85, -s * 1.35, 0, -s * 0.45);
+        ctx.bezierCurveTo(s * 0.85, -s * 1.35, s * 1.4, -s * 0.2, 0, s * 0.65);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawStar(x, y, outerR, fill, glow) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 12; }
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        const innerR = outerR * 0.45;
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawBgGrid() {
+        ctx.fillStyle = '#090614';
+        ctx.fillRect(0, 0, W, H);
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.lineWidth = 1;
+        const step = 36;
+        ctx.beginPath();
+        for (let x = step; x < W; x += step) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+        for (let y = step; y < H; y += step) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+      }
+
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      // ============================================================
+      // GAME 1: KALP HOKEYİ
+      // ============================================================
+      const hockeyGame = {
+        meta: {
+          title: 'Kalp Hokeyi',
+          badge: 'ARCADE DÜELLO · İLK 5 KAZANIR',
+          desc: 'Parlayan kalp diskini rakibinin kalesine gönder! Parmağınla sürükle veya tuşlarla oyna, 5 gole ilk ulaşan kazansın.',
+          p1Keys: 'W / S veya Sürükle',
+          p2Keys: '↑ / ↓ veya Sürükle',
+        },
+        s1: 0, s2: 0, winScore: 5,
+        p1: { y: 200, h: 90, boostTimer: 0 },
+        p2: { y: 200, h: 90, boostTimer: 0 },
+        puck: { x: 400, y: 200, vx: 0, vy: 0, r: 12, trail: [] },
+        powerup: null, powerTimer: 5, serveFreeze: 0,
+
+        init() {
+          this.s1 = 0; this.s2 = 0;
+          this.p1 = { y: H / 2, h: Math.max(66, H * 0.22), boostTimer: 0 };
+          this.p2 = { y: H / 2, h: Math.max(66, H * 0.22), boostTimer: 0 };
+          this.powerup = null; this.powerTimer = 4.5;
+          this.resetPuck(Math.random() < 0.5 ? 1 : -1);
+          this.syncHud();
+        },
+        onResize() {
+          this.p1.y = Math.min(Math.max(this.p1.y, 40), H - 40);
+          this.p2.y = Math.min(Math.max(this.p2.y, 40), H - 40);
+          this.p1.h = Math.max(66, H * 0.22) * (this.p1.boostTimer > 0 ? 1.45 : 1);
+          this.p2.h = Math.max(66, H * 0.22) * (this.p2.boostTimer > 0 ? 1.45 : 1);
+        },
+        resetPuck(dir) {
+          const baseSpd = Math.max(300, W * 0.43);
+          const angle = Math.random() * 0.6 - 0.3;
+          this.puck = { x: W / 2, y: H / 2, vx: Math.cos(angle) * baseSpd * dir, vy: Math.sin(angle) * baseSpd, r: Math.max(10, Math.min(14, H * 0.032)), trail: [] };
+          this.serveFreeze = 0.55;
+        },
+        syncHud() {
+          hudScoreP1.textContent = String(this.s1);
+          hudScoreP2.textContent = String(this.s2);
+          hudCenter.textContent = `İlk ${this.winScore} Kazanır`;
+        },
+        getSnapshot() {
+          return {
+            type: 'snap', game: 'hockey', s1: this.s1, s2: this.s2, hudCenter: `İlk ${this.winScore} Kazanır`,
+            p1y: this.p1.y / H, p1h: this.p1.h / H, p2y: this.p2.y / H, p2h: this.p2.h / H,
+            px: this.puck.x / W, py: this.puck.y / H,
+            pu: this.powerup ? { x: this.powerup.x / W, y: this.powerup.y / H, type: this.powerup.type } : null,
+          };
+        },
+        update(dt) {
+          const padSpeed = Math.max(340, H * 0.92);
+          const baseH = Math.max(66, H * 0.22);
+          if (this.p1.boostTimer > 0) { this.p1.boostTimer = Math.max(0, this.p1.boostTimer - dt); this.p1.h = this.p1.boostTimer > 0 ? baseH * 1.45 : baseH; }
+          if (this.p2.boostTimer > 0) { this.p2.boostTimer = Math.max(0, this.p2.boostTimer - dt); this.p2.h = this.p2.boostTimer > 0 ? baseH * 1.45 : baseH; }
+
+          const p1Up = keys['KeyW'] || touchState.p1Up || (state.netRole === 'host' && keys['ArrowUp']);
+          const p1Down = keys['KeyS'] || touchState.p1Down || (state.netRole === 'host' && keys['ArrowDown']);
+          if (p1Up) this.p1.y -= padSpeed * dt;
+          if (p1Down) this.p1.y += padSpeed * dt;
+          if (net.localDrag.active && net.localDrag.y !== null && (state.netRole === 'host' || (state.playMode === 'local' && net.localDrag.x < 0.5))) {
+            this.p1.y += (net.localDrag.y * H - this.p1.y) * Math.min(1, dt * 18);
+          }
+
+          if (state.netRole === 'host' && state.netConnected) {
+            if (net.remoteInput.up) this.p2.y -= padSpeed * dt;
+            if (net.remoteInput.down) this.p2.y += padSpeed * dt;
+            if (net.remoteInput.dragY !== null) this.p2.y += (net.remoteInput.dragY * H - this.p2.y) * Math.min(1, dt * 18);
+          } else {
+            if (keys['ArrowUp'] || touchState.p2Up) this.p2.y -= padSpeed * dt;
+            if (keys['ArrowDown'] || touchState.p2Down) this.p2.y += padSpeed * dt;
+            if (net.localDrag.active && net.localDrag.y !== null && net.localDrag.x >= 0.5) {
+              this.p2.y += (net.localDrag.y * H - this.p2.y) * Math.min(1, dt * 18);
+            }
+          }
+
+          this.p1.y = Math.max(this.p1.h / 2 + 8, Math.min(H - this.p1.h / 2 - 8, this.p1.y));
+          this.p2.y = Math.max(this.p2.h / 2 + 8, Math.min(H - this.p2.h / 2 - 8, this.p2.y));
+
+          if (!this.powerup) {
+            this.powerTimer -= dt;
+            if (this.powerTimer <= 0) {
+              this.powerup = { x: W * (0.35 + Math.random() * 0.3), y: H * (0.2 + Math.random() * 0.6), r: 15, type: Math.random() < 0.5 ? 'big' : 'turbo', pulse: 0 };
+              this.powerTimer = 7;
+            }
+          } else this.powerup.pulse += dt * 4;
+
+          if (this.serveFreeze > 0) { this.serveFreeze -= dt; return; }
+
+          const pk = this.puck;
+          pk.trail.push({ x: pk.x, y: pk.y });
+          if (pk.trail.length > 10) pk.trail.shift();
+          pk.x += pk.vx * dt; pk.y += pk.vy * dt;
+
+          if (pk.y - pk.r <= 6) { pk.y = 6 + pk.r; pk.vy = Math.abs(pk.vy); triggerSfx('wall'); spawnParticles(pk.x, pk.y, '#a855f7', 6); }
+          else if (pk.y + pk.r >= H - 6) { pk.y = H - 6 - pk.r; pk.vy = -Math.abs(pk.vy); triggerSfx('wall'); spawnParticles(pk.x, pk.y, '#a855f7', 6); }
+
+          const padW = 14, p1X = 24, p2X = W - 24 - padW;
+          if (pk.vx < 0 && pk.x - pk.r <= p1X + padW && pk.x + pk.r >= p1X && pk.y >= this.p1.y - this.p1.h / 2 - pk.r && pk.y <= this.p1.y + this.p1.h / 2 + pk.r) {
+            const rel = (pk.y - this.p1.y) / (this.p1.h / 2);
+            const spd = Math.min(W * 0.95, Math.hypot(pk.vx, pk.vy) * 1.06);
+            pk.x = p1X + padW + pk.r; pk.vx = Math.cos(rel * 0.92) * spd; pk.vy = Math.sin(rel * 0.92) * spd;
+            triggerSfx('hit'); spawnParticles(pk.x, pk.y, '#38e8ff', 10);
+          }
+          if (pk.vx > 0 && pk.x + pk.r >= p2X && pk.x - pk.r <= p2X + padW && pk.y >= this.p2.y - this.p2.h / 2 - pk.r && pk.y <= this.p2.y + this.p2.h / 2 + pk.r) {
+            const rel = (pk.y - this.p2.y) / (this.p2.h / 2);
+            const spd = Math.min(W * 0.95, Math.hypot(pk.vx, pk.vy) * 1.06);
+            pk.x = p2X - pk.r; pk.vx = -Math.cos(rel * 0.92) * spd; pk.vy = Math.sin(rel * 0.92) * spd;
+            triggerSfx('hit'); spawnParticles(pk.x, pk.y, '#ff4d8d', 10);
+          }
+
+          if (this.powerup && Math.hypot(pk.x - this.powerup.x, pk.y - this.powerup.y) < pk.r + this.powerup.r) {
+            if (this.powerup.type === 'big') {
+              if (pk.vx > 0) { this.p1.boostTimer = 6; spawnFloater(this.powerup.x, this.powerup.y, `${state.p1Name} Dev Raket!`, '#38e8ff'); }
+              else { this.p2.boostTimer = 6; spawnFloater(this.powerup.x, this.powerup.y, `${state.p2Name} Dev Raket!`, '#ff4d8d'); }
+            } else { pk.vx *= 1.24; pk.vy *= 1.24; spawnFloater(this.powerup.x, this.powerup.y, 'TURBO ⚡', '#ffd166'); }
+            triggerSfx('heart'); spawnParticles(this.powerup.x, this.powerup.y, '#ffd166', 16); this.powerup = null;
+          }
+
+          if (pk.x < -pk.r) {
+            this.s2 += 1; this.syncHud(); triggerSfx('score'); spawnParticles(24, pk.y, '#ff4d8d', 24);
+            spawnFloater(W / 2, H * 0.35, `GOL! ${state.p2Name} +1`, '#ff4d8d');
+            if (this.s2 >= this.winScore) finishGame(2, `${state.p2Name} ${this.s2} - ${this.s1} kazandı!`); else this.resetPuck(-1);
+          } else if (pk.x > W + pk.r) {
+            this.s1 += 1; this.syncHud(); triggerSfx('score'); spawnParticles(W - 24, pk.y, '#38e8ff', 24);
+            spawnFloater(W / 2, H * 0.35, `GOL! ${state.p1Name} +1`, '#38e8ff');
+            if (this.s1 >= this.winScore) finishGame(1, `${state.p1Name} ${this.s1} - ${this.s2} kazandı!`); else this.resetPuck(1);
+          }
+        },
+        draw(snap = null) {
+          drawBgGrid();
+          ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+          ctx.beginPath(); ctx.moveTo(W / 2, 10); ctx.lineTo(W / 2, H - 10); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.14, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+          const p1y = snap ? snap.p1y * H : this.p1.y, p1h = snap ? snap.p1h * H : this.p1.h;
+          const p2y = snap ? snap.p2y * H : this.p2.y, p2h = snap ? snap.p2h * H : this.p2.h;
+          const px = snap ? snap.px * W : this.puck.x, py = snap ? snap.py * H : this.puck.y;
+          const pr = Math.max(10, Math.min(14, H * 0.032));
+          const pu = snap ? (snap.pu ? { x: snap.pu.x * W, y: snap.pu.y * H, type: snap.pu.type, r: 15, pulse: performance.now() / 250 } : null) : this.powerup;
+
+          if (pu) {
+            const r = pu.r + Math.sin(pu.pulse) * 2.5;
+            ctx.save(); ctx.fillStyle = pu.type === 'big' ? 'rgba(56,232,255,0.18)' : 'rgba(255,209,102,0.2)';
+            ctx.strokeStyle = pu.type === 'big' ? '#38e8ff' : '#ffd166'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(pu.x, pu.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = '700 13px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+            ctx.fillText(pu.type === 'big' ? '🛡️' : '⚡', pu.x, pu.y + 1); ctx.restore();
+          }
+
+          const padW = 14, p1X = 24, p2X = W - 24 - padW;
+          ctx.save();
+          ctx.shadowColor = '#38e8ff'; ctx.shadowBlur = 16; ctx.fillStyle = '#38e8ff'; roundRect(ctx, p1X, p1y - p1h / 2, padW, p1h, 7); ctx.fill();
+          ctx.shadowColor = '#ff4d8d'; ctx.fillStyle = '#ff4d8d'; roundRect(ctx, p2X, p2y - p2h / 2, padW, p2h, 7); ctx.fill();
+          ctx.restore();
+
+          if (!snap) {
+            for (let i = 0; i < this.puck.trail.length; i++) {
+              const t = this.puck.trail[i];
+              ctx.fillStyle = `rgba(255, 110, 175, ${((i + 1) / this.puck.trail.length) * 0.32})`;
+              ctx.beginPath(); ctx.arc(t.x, t.y, pr * ((i + 1) / this.puck.trail.length) * 0.78, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+          drawHeart(px, py, pr * 1.9, '#ff5c9e', '#ff4d8d');
+          drawFX();
+        },
+        buildTouchUI() {
+          if (state.playMode === 'online' && state.netConnected) {
+            const isHost = state.netRole === 'host';
+            const upKey = isHost ? 'p1Up' : 'p2Up', downKey = isHost ? 'p1Down' : 'p2Down';
+            const cls = isHost ? 'bg-cyan-500/20 border-cyan-300/40 text-cyan-100' : 'bg-pink-500/20 border-pink-300/40 text-pink-100';
+            const who = isHost ? state.p1Name : state.p2Name;
+            touchControls.className = 'grid grid-cols-2 gap-3 pt-0.5 shrink-0';
+            touchControls.innerHTML = `
+              <button type="button" data-hold="${upKey}" class="touch-btn py-3.5 rounded-xl border font-extrabold text-sm ${cls}">▲ ${escapeHtml(who)} Yukarı</button>
+              <button type="button" data-hold="${downKey}" class="touch-btn py-3.5 rounded-xl border font-extrabold text-sm ${cls}">▼ ${escapeHtml(who)} Aşağı</button>
+            `;
+            bindHoldButtons(); return;
+          }
+          touchControls.className = 'grid grid-cols-2 gap-3 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <div class="flex items-center gap-2 bg-cyan-500/10 border border-cyan-400/25 rounded-xl p-1.5">
+              <span class="text-xs font-bold text-cyan-300 px-1 truncate max-w-[65px]">${escapeHtml(state.p1Name)}</span>
+              <button type="button" data-hold="p1Up" class="touch-btn flex-1 py-2.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-extrabold text-cyan-100 text-sm">▲</button>
+              <button type="button" data-hold="p1Down" class="touch-btn flex-1 py-2.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-extrabold text-cyan-100 text-sm">▼</button>
+            </div>
+            <div class="flex items-center gap-2 bg-pink-500/10 border border-pink-400/25 rounded-xl p-1.5">
+              <button type="button" data-hold="p2Up" class="touch-btn flex-1 py-2.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-extrabold text-pink-100 text-sm">▲</button>
+              <button type="button" data-hold="p2Down" class="touch-btn flex-1 py-2.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-extrabold text-pink-100 text-sm">▼</button>
+              <span class="text-xs font-bold text-pink-300 px-1 truncate max-w-[65px] text-right">${escapeHtml(state.p2Name)}</span>
+            </div>
+          `;
+          bindHoldButtons();
+        },
+      };
+
+      // ============================================================
+      // GAME 2: YILDIZ AVI
+      // ============================================================
+      const starsGame = {
+        meta: {
+          title: 'Yıldız Avı',
+          badge: '45 SANİYE ARENA YARIŞI',
+          desc: 'Altın yıldızları (+1) ve pembe süper kalpleri (+3) topla, mor meteorlardan (-2) kaç! Süre bitince en çok puanı toplayan kazanır.',
+          p1Keys: 'W A S D veya Sürükle',
+          p2Keys: '↑ ← ↓ → veya Sürükle',
+        },
+        s1: 0, s2: 0, timeLeft: 45, p1: null, p2: null, items: [], hazards: [], spawnTimer: 0, hazardTimer: 1.8,
+
+        init() {
+          this.s1 = 0; this.s2 = 0; this.timeLeft = 45;
+          this.p1 = { x: W * 0.25, y: H * 0.5, r: 16, stun: 0, trail: [] };
+          this.p2 = { x: W * 0.75, y: H * 0.5, r: 16, stun: 0, trail: [] };
+          this.items = []; this.hazards = []; this.spawnTimer = 0.2; this.hazardTimer = 1.6;
+          for (let i = 0; i < 6; i++) this.spawnItem();
+          this.syncHud();
+        },
+        onResize() {
+          if (!this.p1 || !this.p2) return;
+          this.p1.x = Math.min(Math.max(this.p1.x, 24), W - 24); this.p1.y = Math.min(Math.max(this.p1.y, 24), H - 24);
+          this.p2.x = Math.min(Math.max(this.p2.x, 24), W - 24); this.p2.y = Math.min(Math.max(this.p2.y, 24), H - 24);
+        },
+        spawnItem() {
+          const isHeart = Math.random() < (this.timeLeft < 12 ? 0.34 : 0.2);
+          this.items.push({ x: 34 + Math.random() * (W - 68), y: 34 + Math.random() * (H - 68), r: isHeart ? 14 : 11, kind: isHeart ? 'heart' : 'star', pts: isHeart ? 3 : 1, pulse: Math.random() * 6 });
+        },
+        spawnHazard() {
+          const fromTop = Math.random() < 0.5, speed = 115 + Math.random() * 95;
+          let x, y, vx, vy;
+          if (fromTop) { x = 30 + Math.random() * (W - 60); y = -18; vx = (Math.random() - 0.5) * 90; vy = speed; }
+          else { const left = Math.random() < 0.5; x = left ? -18 : W + 18; y = 30 + Math.random() * (H - 60); vx = left ? speed : -speed; vy = (Math.random() - 0.5) * 90; }
+          this.hazards.push({ x, y, vx, vy, r: 13, rot: 0 });
+        },
+        syncHud() {
+          hudScoreP1.textContent = String(this.s1); hudScoreP2.textContent = String(this.s2);
+          const sec = Math.ceil(this.timeLeft);
+          hudCenter.textContent = sec <= 10 ? `🔥 Son ${sec} sn!` : `⏱️ ${sec} sn`;
+        },
+        getSnapshot() {
+          const sec = Math.ceil(this.timeLeft);
+          return {
+            type: 'snap', game: 'stars', s1: this.s1, s2: this.s2, hudCenter: sec <= 10 ? `🔥 Son ${sec} sn!` : `⏱️ ${sec} sn`,
+            p1: { x: this.p1.x / W, y: this.p1.y / H, stun: this.p1.stun },
+            p2: { x: this.p2.x / W, y: this.p2.y / H, stun: this.p2.stun },
+            items: this.items.map((it) => ({ x: it.x / W, y: it.y / H, kind: it.kind, r: it.r })),
+            hazards: this.hazards.map((hz) => ({ x: hz.x / W, y: hz.y / H, rot: hz.rot, r: hz.r })),
+          };
+        },
+        movePlayer(pl, dx, dy, dt, dragTarget = null) {
+          if (pl.stun > 0) { pl.stun = Math.max(0, pl.stun - dt); return; }
+          const spd = Math.max(230, Math.min(W, H) * 0.62);
+          if (dragTarget) {
+            const ddx = dragTarget.x * W - pl.x, ddy = dragTarget.y * H - pl.y, dist = Math.hypot(ddx, ddy);
+            if (dist > 4) { const step = Math.min(dist, spd * dt); pl.x += (ddx / dist) * step; pl.y += (ddy / dist) * step; }
+          } else {
+            const mag = Math.hypot(dx, dy);
+            if (mag > 0) { pl.x += (dx / mag) * spd * dt; pl.y += (dy / mag) * spd * dt; }
+          }
+          pl.x = Math.max(pl.r + 6, Math.min(W - pl.r - 6, pl.x)); pl.y = Math.max(pl.r + 6, Math.min(H - pl.r - 6, pl.y));
+          pl.trail.push({ x: pl.x, y: pl.y }); if (pl.trail.length > 8) pl.trail.shift();
+        },
+        update(dt) {
+          this.timeLeft = Math.max(0, this.timeLeft - dt); this.syncHud();
+          if (this.timeLeft <= 0) {
+            if (this.s1 > this.s2) finishGame(1, `${state.p1Name} ${this.s1} - ${this.s2} ile kazandı!`);
+            else if (this.s2 > this.s1) finishGame(2, `${state.p2Name} ${this.s2} - ${this.s1} ile kazandı!`);
+            else finishGame(0, `Harika uyum! ${this.s1} - ${this.s2} berabere bitti!`);
+            return;
+          }
+
+          let dx1 = 0, dy1 = 0;
+          if (keys['KeyW'] || touchState.p1Up || (state.netRole === 'host' && keys['ArrowUp'])) dy1 -= 1;
+          if (keys['KeyS'] || touchState.p1Down || (state.netRole === 'host' && keys['ArrowDown'])) dy1 += 1;
+          if (keys['KeyA'] || touchState.p1Left || (state.netRole === 'host' && keys['ArrowLeft'])) dx1 -= 1;
+          if (keys['KeyD'] || touchState.p1Right || (state.netRole === 'host' && keys['ArrowRight'])) dx1 += 1;
+          const p1Drag = net.localDrag.active && (state.netRole === 'host' || (state.playMode === 'local' && net.localDrag.x < 0.5)) ? { x: net.localDrag.x, y: net.localDrag.y } : null;
+
+          let dx2 = 0, dy2 = 0, p2Drag = null;
+          if (state.netRole === 'host' && state.netConnected) {
+            if (net.remoteInput.up) dy2 -= 1; if (net.remoteInput.down) dy2 += 1; if (net.remoteInput.left) dx2 -= 1; if (net.remoteInput.right) dx2 += 1;
+            if (net.remoteInput.dragX !== null && net.remoteInput.dragY !== null) p2Drag = { x: net.remoteInput.dragX, y: net.remoteInput.dragY };
+          } else {
+            if (keys['ArrowUp'] || touchState.p2Up) dy2 -= 1; if (keys['ArrowDown'] || touchState.p2Down) dy2 += 1;
+            if (keys['ArrowLeft'] || touchState.p2Left) dx2 -= 1; if (keys['ArrowRight'] || touchState.p2Right) dx2 += 1;
+            if (net.localDrag.active && net.localDrag.x >= 0.5) p2Drag = { x: net.localDrag.x, y: net.localDrag.y };
+          }
+
+          this.movePlayer(this.p1, dx1, dy1, dt, p1Drag); this.movePlayer(this.p2, dx2, dy2, dt, p2Drag);
+          this.spawnTimer -= dt; if (this.spawnTimer <= 0 && this.items.length < 10) { this.spawnItem(); this.spawnTimer = this.timeLeft < 12 ? 0.55 : 0.95; }
+          this.hazardTimer -= dt; if (this.hazardTimer <= 0 && this.hazards.length < 7) { this.spawnHazard(); this.hazardTimer = this.timeLeft < 12 ? 1.0 : 1.55; }
+
+          for (let i = this.items.length - 1; i >= 0; i--) {
+            const it = this.items[i]; it.pulse += dt * 4.5;
+            if (Math.hypot(this.p1.x - it.x, this.p1.y - it.y) < this.p1.r + it.r) {
+              this.s1 += it.pts; triggerSfx(it.kind === 'heart' ? 'heart' : 'star'); spawnParticles(it.x, it.y, it.kind === 'heart' ? '#ff4d8d' : '#ffd166', 12); spawnFloater(it.x, it.y, `+${it.pts}`, '#38e8ff'); this.items.splice(i, 1);
+            } else if (Math.hypot(this.p2.x - it.x, this.p2.y - it.y) < this.p2.r + it.r) {
+              this.s2 += it.pts; triggerSfx(it.kind === 'heart' ? 'heart' : 'star'); spawnParticles(it.x, it.y, it.kind === 'heart' ? '#ff4d8d' : '#ffd166', 12); spawnFloater(it.x, it.y, `+${it.pts}`, '#ff4d8d'); this.items.splice(i, 1);
+            }
+          }
+          for (let i = this.hazards.length - 1; i >= 0; i--) {
+            const hz = this.hazards[i]; hz.x += hz.vx * dt; hz.y += hz.vy * dt; hz.rot += dt * 4;
+            if (hz.x < -40 || hz.x > W + 40 || hz.y < -40 || hz.y > H + 40) { this.hazards.splice(i, 1); continue; }
+            if (this.p1.stun <= 0 && Math.hypot(this.p1.x - hz.x, this.p1.y - hz.y) < this.p1.r + hz.r) {
+              this.s1 = Math.max(0, this.s1 - 2); this.p1.stun = 0.6; triggerSfx('bad'); spawnParticles(hz.x, hz.y, '#c084fc', 14); spawnFloater(this.p1.x, this.p1.y - 10, '-2 💫', '#c084fc'); this.hazards.splice(i, 1);
+            } else if (this.p2.stun <= 0 && Math.hypot(this.p2.x - hz.x, this.p2.y - hz.y) < this.p2.r + hz.r) {
+              this.s2 = Math.max(0, this.s2 - 2); this.p2.stun = 0.6; triggerSfx('bad'); spawnParticles(hz.x, hz.y, '#c084fc', 14); spawnFloater(this.p2.x, this.p2.y - 10, '-2 💫', '#c084fc'); this.hazards.splice(i, 1);
+            }
+          }
+        },
+        draw(snap = null) {
+          drawBgGrid();
+          const items = snap ? snap.items.map((it) => ({ x: it.x * W, y: it.y * H, kind: it.kind, r: it.r, pulse: performance.now() / 220 })) : this.items;
+          const hazards = snap ? snap.hazards.map((hz) => ({ x: hz.x * W, y: hz.y * H, rot: hz.rot, r: hz.r })) : this.hazards;
+          for (const it of items) {
+            const sc = 1 + Math.sin(it.pulse) * 0.1;
+            if (it.kind === 'heart') drawHeart(it.x, it.y, it.r * 1.9 * sc, '#ff4d8d', '#ff4d8d'); else drawStar(it.x, it.y, it.r * sc, '#ffd166', '#ffd166');
+          }
+          for (const hz of hazards) {
+            ctx.save(); ctx.translate(hz.x, hz.y); ctx.rotate(hz.rot); ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 12; ctx.fillStyle = '#7e22ce'; ctx.strokeStyle = '#d8b4fe'; ctx.lineWidth = 2;
+            ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3, r = i % 2 === 0 ? hz.r : hz.r * 0.65; if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+            ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+          }
+          const p1 = snap ? { x: snap.p1.x * W, y: snap.p1.y * H, r: 16, stun: snap.p1.stun, trail: [] } : this.p1;
+          const p2 = snap ? { x: snap.p2.x * W, y: snap.p2.y * H, r: 16, stun: snap.p2.stun, trail: [] } : this.p2;
+          const drawRunner = (pl, color, label) => {
+            if (!pl) return;
+            for (let i = 0; i < pl.trail.length; i++) {
+              const t = pl.trail[i];
+              ctx.fillStyle = color === '#38e8ff' ? `rgba(56,232,255,${((i + 1) / pl.trail.length) * 0.25})` : `rgba(255,77,141,${((i + 1) / pl.trail.length) * 0.25})`;
+              ctx.beginPath(); ctx.arc(t.x, t.y, pl.r * ((i + 1) / pl.trail.length) * 0.7, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.save(); if (pl.stun > 0) ctx.globalAlpha = 0.5; ctx.shadowColor = color; ctx.shadowBlur = 16; ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#090614'; ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label.slice(0, 2).toUpperCase(), pl.x, pl.y + 0.5); ctx.restore();
+          };
+          drawRunner(p1, '#38e8ff', state.p1Name); drawRunner(p2, '#ff4d8d', state.p2Name); drawFX();
+        },
+        buildTouchUI() {
+          if (state.playMode === 'online' && state.netConnected) {
+            const isHost = state.netRole === 'host', prefix = isHost ? 'p1' : 'p2', who = isHost ? state.p1Name : state.p2Name;
+            const c = isHost ? 'bg-cyan-500/20 border-cyan-300/35 text-cyan-100' : 'bg-pink-500/20 border-pink-300/35 text-pink-100';
+            touchControls.className = 'grid grid-cols-1 pt-0.5 shrink-0';
+            touchControls.innerHTML = `<div class="rounded-xl p-2 flex flex-col items-center gap-1.5 bg-white/5 border border-white/10">
+              <div class="text-[11px] font-bold text-slate-300">${escapeHtml(who)} · Ekrana dokunup sürükle veya yön tuşlarını kullan</div>
+              <button type="button" data-hold="${prefix}Up" class="touch-btn w-20 py-2 rounded-lg border font-extrabold text-xs ${c}">▲</button>
+              <div class="flex gap-2">
+                <button type="button" data-hold="${prefix}Left" class="touch-btn w-16 py-2 rounded-lg border font-extrabold text-xs ${c}">◀</button>
+                <button type="button" data-hold="${prefix}Down" class="touch-btn w-16 py-2 rounded-lg border font-extrabold text-xs ${c}">▼</button>
+                <button type="button" data-hold="${prefix}Right" class="touch-btn w-16 py-2 rounded-lg border font-extrabold text-xs ${c}">▶</button>
+              </div></div>`;
+            bindHoldButtons(); return;
+          }
+          touchControls.className = 'grid grid-cols-2 gap-3 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <div class="bg-cyan-500/10 border border-cyan-400/25 rounded-xl p-1.5 flex flex-col items-center gap-1">
+              <div class="text-[11px] font-bold text-cyan-300">${escapeHtml(state.p1Name)}</div>
+              <button type="button" data-hold="p1Up" class="touch-btn w-14 py-1.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-bold text-cyan-100 text-xs">▲</button>
+              <div class="flex gap-1"><button type="button" data-hold="p1Left" class="touch-btn w-12 py-1.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-bold text-cyan-100 text-xs">◀</button><button type="button" data-hold="p1Down" class="touch-btn w-12 py-1.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-bold text-cyan-100 text-xs">▼</button><button type="button" data-hold="p1Right" class="touch-btn w-12 py-1.5 rounded-lg bg-cyan-500/25 border border-cyan-300/30 font-bold text-cyan-100 text-xs">▶</button></div>
+            </div>
+            <div class="bg-pink-500/10 border border-pink-400/25 rounded-xl p-1.5 flex flex-col items-center gap-1">
+              <div class="text-[11px] font-bold text-pink-300">${escapeHtml(state.p2Name)}</div>
+              <button type="button" data-hold="p2Up" class="touch-btn w-14 py-1.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-bold text-pink-100 text-xs">▲</button>
+              <div class="flex gap-1"><button type="button" data-hold="p2Left" class="touch-btn w-12 py-1.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-bold text-pink-100 text-xs">◀</button><button type="button" data-hold="p2Down" class="touch-btn w-12 py-1.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-bold text-pink-100 text-xs">▼</button><button type="button" data-hold="p2Right" class="touch-btn w-12 py-1.5 rounded-lg bg-pink-500/25 border border-pink-300/30 font-bold text-pink-100 text-xs">▶</button></div>
+            </div>`;
+          bindHoldButtons();
+        },
+      };
+
+      // ============================================================
+      // GAME 3: REFLEKS DÜELLOSU
+      // ============================================================
+      const reflexGame = {
+        meta: {
+          title: 'Refleks Düellosu',
+          badge: 'HIZ & DİKKAT · İLK 3 TUR',
+          desc: 'Ortadaki neon kalp YEŞİL parlayınca butonuna ilk basan turu alır! Erken basarsan puan rakibine gider.',
+          p1Keys: 'SPACE veya Dokun',
+          p2Keys: 'ENTER veya Dokun',
+        },
+        s1: 0, s2: 0, winScore: 3, phase: 'waiting', waitTimer: 2, goTime: 0, resultTimer: 0,
+        bannerText: 'Hazır olun...', bannerSub: 'Yeşil yanınca bas!', bannerColor: '#ffd166', pulse: 0,
+
+        init() { this.s1 = 0; this.s2 = 0; this.startRound(); this.syncHud(); },
+        startRound() { this.phase = 'waiting'; this.waitTimer = 1.6 + Math.random() * 2.8; this.bannerText = 'BEKLE...'; this.bannerSub = 'Kalp YEŞİL yanınca bas!'; this.bannerColor = '#f43f5e'; },
+        syncHud() { hudScoreP1.textContent = String(this.s1); hudScoreP2.textContent = String(this.s2); hudCenter.textContent = `İlk ${this.winScore} Tur`; },
+        getSnapshot() { return { type: 'snap', game: 'reflex', s1: this.s1, s2: this.s2, hudCenter: `İlk ${this.winScore} Tur`, phase: this.phase, bannerText: this.bannerText, bannerSub: this.bannerSub, bannerColor: this.bannerColor }; },
+        trigger(playerNum) {
+          if (state.status !== 'playing' || this.phase === 'result') return;
+          if (this.phase === 'waiting') {
+            triggerSfx('bad'); const winner = playerNum === 1 ? 2 : 1;
+            const offender = playerNum === 1 ? state.p1Name : state.p2Name, winName = winner === 1 ? state.p1Name : state.p2Name;
+            if (winner === 1) this.s1 += 1; else this.s2 += 1; this.syncHud();
+            this.phase = 'result'; this.resultTimer = 1.8; this.bannerText = `ERKEN BASTI: ${offender}!`; this.bannerSub = `Puan ${winName}'a gitti`; this.bannerColor = winner === 1 ? '#38e8ff' : '#ff4d8d';
+            spawnParticles(W / 2, H / 2, this.bannerColor, 20); this.checkMatchEnd();
+          } else if (this.phase === 'ready') {
+            const ms = Math.max(1, Math.round(performance.now() - this.goTime)); triggerSfx('score');
+            if (playerNum === 1) this.s1 += 1; else this.s2 += 1; this.syncHud();
+            const winName = playerNum === 1 ? state.p1Name : state.p2Name;
+            this.phase = 'result'; this.resultTimer = 1.8; this.bannerText = `${winName} ALDI!`; this.bannerSub = `Tepki süresi: ${ms} ms ⚡`; this.bannerColor = playerNum === 1 ? '#38e8ff' : '#ff4d8d';
+            spawnParticles(W / 2, H / 2, this.bannerColor, 24); this.checkMatchEnd();
+          }
+        },
+        checkMatchEnd() {
+          if (this.s1 >= this.winScore) setTimeout(() => { if (state.activeGame === 'reflex' && state.status === 'playing') finishGame(1, `${state.p1Name} yıldırım gibi! (${this.s1} - ${this.s2})`); }, 650);
+          else if (this.s2 >= this.winScore) setTimeout(() => { if (state.activeGame === 'reflex' && state.status === 'playing') finishGame(2, `${state.p2Name} yıldırım gibi! (${this.s2} - ${this.s1})`); }, 650);
+        },
+        update(dt) {
+          this.pulse += dt * 5;
+          if (this.phase === 'waiting') {
+            this.waitTimer -= dt;
+            if (this.waitTimer <= 0) { this.phase = 'ready'; this.goTime = performance.now(); this.bannerText = 'ŞİMDİ BAS!'; this.bannerSub = 'Hızlı olan kazanır!'; this.bannerColor = '#22c55e'; triggerSfx('go'); }
+          } else if (this.phase === 'result') {
+            this.resultTimer -= dt; if (this.resultTimer <= 0 && this.s1 < this.winScore && this.s2 < this.winScore) this.startRound();
+          }
+        },
+        draw(snap = null) {
+          drawBgGrid();
+          ctx.fillStyle = 'rgba(56, 232, 255, 0.05)'; ctx.fillRect(0, 0, W / 2, H);
+          ctx.fillStyle = 'rgba(255, 77, 141, 0.05)'; ctx.fillRect(W / 2, 0, W / 2, H);
+          const phase = snap ? snap.phase : this.phase, color = snap ? snap.bannerColor : this.bannerColor, text = snap ? snap.bannerText : this.bannerText, sub = snap ? snap.bannerSub : this.bannerSub;
+          const pulseVal = snap ? performance.now() / 200 : this.pulse;
+          const ringR = Math.min(W, H) * 0.25 + (phase === 'ready' ? Math.sin(pulseVal * 2) * 8 : Math.sin(pulseVal) * 3);
+          ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.shadowColor = color; ctx.shadowBlur = phase === 'ready' ? 32 : 16;
+          ctx.beginPath(); ctx.arc(W / 2, H / 2 - 14, ringR, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          drawHeart(W / 2, H / 2 - 10, Math.min(W, H) * (phase === 'ready' ? 0.28 : 0.21), color, color);
+          ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.font = '800 22px Inter, sans-serif'; ctx.fillText(text, W / 2, H - 54);
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '600 13px Inter, sans-serif'; ctx.fillText(sub, W / 2, H - 28); ctx.restore(); drawFX();
+        },
+        buildTouchUI() {
+          if (state.playMode === 'online' && state.netConnected) {
+            const isHost = state.netRole === 'host', who = isHost ? state.p1Name : state.p2Name;
+            const cls = isHost ? 'bg-cyan-500/25 border-cyan-400/60 text-cyan-100' : 'bg-pink-500/25 border-pink-400/60 text-pink-100';
+            touchControls.className = 'grid grid-cols-1 pt-0.5 shrink-0';
+            touchControls.innerHTML = `<button type="button" id="reflexSoloBtn" class="touch-btn py-5 rounded-xl border-2 font-extrabold text-base shadow-lg ${cls}">⚡ ${escapeHtml(who)} — YEŞİL OLUNCA BAS!</button>`;
+            document.getElementById('reflexSoloBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); if (isHost) reflexGame.trigger(1); else sendNet({ type: 'reflexTap' }); });
+            return;
+          }
+          touchControls.className = 'grid grid-cols-2 gap-3 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <button type="button" id="reflexBtnP1" class="touch-btn py-4 rounded-xl bg-cyan-500/20 border-2 border-cyan-400/50 text-cyan-100 font-extrabold text-sm shadow-lg">⚡ ${escapeHtml(state.p1Name)} BAS!</button>
+            <button type="button" id="reflexBtnP2" class="touch-btn py-4 rounded-xl bg-pink-500/20 border-2 border-pink-400/50 text-pink-100 font-extrabold text-sm shadow-lg">💖 ${escapeHtml(state.p2Name)} BAS!</button>`;
+          document.getElementById('reflexBtnP1').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); reflexGame.trigger(1); });
+          document.getElementById('reflexBtnP2').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); reflexGame.trigger(2); });
+        },
+      };
+
+      // ============================================================
+      // GAME 4: MİNİ BİLARDO (Neon Pull-Back Pool)
+      // ============================================================
+      const poolGame = {
+        meta: {
+          title: 'Mini Bilardo',
+          badge: 'SIRALI DÜELLO · 6 TOP',
+          desc: 'Beyaz topun üzerinden parmağınla geriye çekip bırak! Renkli toplar +1, özel pembe kalp topu +2 puan. Top sokan tekrar vurur!',
+          p1Keys: 'Beyaz toptan geriye çek-bırak',
+          p2Keys: 'Sıran gelince geriye çek-bırak',
+        },
+        s1: 0, s2: 0, turn: 1, moving: false, pottedThisTurn: false, scratchedThisTurn: false,
+        balls: [], aim: { active: false, nx: 0, ny: 0 },
+
+        tableBounds() {
+          const pad = Math.max(18, Math.min(W, H) * 0.065);
+          return { l: pad, r: W - pad, t: pad, b: H - pad, w: W - pad * 2, h: H - pad * 2 };
+        },
+        pockets() {
+          const tb = this.tableBounds();
+          const pr = Math.max(14, Math.min(20, Math.min(tb.w, tb.h) * 0.068));
+          return [
+            { x: tb.l + 4, y: tb.t + 4, r: pr },
+            { x: W / 2, y: tb.t - 2, r: pr * 0.92 },
+            { x: tb.r - 4, y: tb.t + 4, r: pr },
+            { x: tb.l + 4, y: tb.b - 4, r: pr },
+            { x: W / 2, y: tb.b + 2, r: pr * 0.92 },
+            { x: tb.r - 4, y: tb.b - 4, r: pr },
+          ];
+        },
+        init() {
+          this.s1 = 0; this.s2 = 0; this.turn = 1; this.moving = false;
+          this.pottedThisTurn = false; this.scratchedThisTurn = false;
+          this.aim = { active: false, nx: 0, ny: 0 };
+          const r = 0.029;
+          const colors = ['#38e8ff', '#ffd166', '#a855f7', '#ff4d8d', '#34d399', '#fb923c'];
+          this.balls = [{ id: 0, x: 0.28, y: 0.5, vx: 0, vy: 0, r, color: '#ffffff', pts: 0, cue: true, active: true }];
+          const startX = 0.65, dy = 0.072, dx = 0.056;
+          const layout = [
+            [0, 0],
+            [1, -0.5], [1, 0.5],
+            [2, -1], [2, 0], [2, 1],
+          ];
+          layout.forEach(([col, row], idx) => {
+            const isHeartBall = idx === 4;
+            this.balls.push({
+              id: idx + 1,
+              x: startX + col * dx,
+              y: 0.5 + row * dy,
+              vx: 0, vy: 0, r,
+              color: colors[idx],
+              pts: isHeartBall ? 2 : 1,
+              heart: isHeartBall,
+              cue: false,
+              active: true,
+            });
+          });
+          this.syncHud();
+        },
+        canLocalControl() {
+          if (this.moving) return false;
+          if (state.playMode === 'local') return true;
+          if (!state.netConnected) return true;
+          return (this.turn === 1 && state.netRole === 'host') || (this.turn === 2 && state.netRole === 'guest');
+        },
+        syncHud() {
+          hudScoreP1.textContent = String(this.s1);
+          hudScoreP2.textContent = String(this.s2);
+          const who = this.turn === 1 ? state.p1Name : state.p2Name;
+          hudCenter.textContent = this.moving ? '🎱 Toplar dönüyor...' : `Sıra: ${who}`;
+        },
+        getSnapshot() {
+          const who = this.turn === 1 ? state.p1Name : state.p2Name;
+          return {
+            type: 'snap', game: 'pool', s1: this.s1, s2: this.s2, turn: this.turn, moving: this.moving,
+            hudCenter: this.moving ? '🎱 Toplar dönüyor...' : `Sıra: ${who}`,
+            balls: this.balls.map((b) => ({ x: b.x, y: b.y, r: b.r, color: b.color, cue: b.cue, heart: b.heart, active: b.active })),
+          };
+        },
+        shoot(vx, vy) {
+          const cue = this.balls[0];
+          if (!cue || !cue.active || this.moving) return;
+          cue.vx = vx; cue.vy = vy;
+          this.moving = true;
+          this.pottedThisTurn = false;
+          this.scratchedThisTurn = false;
+          triggerSfx('hit');
+          this.syncHud();
+        },
+        shootFromRemote(vx, vy) {
+          if (this.turn !== 2 || this.moving) return;
+          this.shoot(vx, vy);
+        },
+        onPointerDown(nx, ny) {
+          if (!this.canLocalControl()) return;
+          this.aim = { active: true, nx, ny };
+        },
+        onPointerMove(nx, ny) {
+          if (!this.aim.active) return;
+          this.aim.nx = nx; this.aim.ny = ny;
+        },
+        onPointerUp(sx, sy, ex, ey) {
+          if (!this.aim.active) return;
+          this.aim.active = false;
+          const cue = (state.netRole === 'guest' && net.guestSnapshot && net.guestSnapshot.balls) ? net.guestSnapshot.balls[0] : this.balls[0];
+          if (!cue) return;
+          const dx = cue.x - ex, dy = cue.y - ey;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.025) return;
+          const power = Math.min(0.28, dist) * 4.8;
+          const vx = (dx / dist) * power;
+          const vy = (dy / dist) * power * (W / H);
+          if (state.netRole === 'guest' && state.netConnected) {
+            sendNet({ type: 'poolShoot', vx, vy });
+          } else {
+            this.shoot(vx, vy);
+          }
+        },
+        update(dt) {
+          if (!this.moving) return;
+          const tb = this.tableBounds();
+          const pks = this.pockets();
+          const aspect = W / H;
+
+          // Sub-steps for clean collisions
+          const steps = 3;
+          const sdt = dt / steps;
+          for (let st = 0; st < steps; st++) {
+            for (const b of this.balls) {
+              if (!b.active) continue;
+              b.x += b.vx * sdt;
+              b.y += b.vy * sdt;
+              const damp = Math.pow(0.32, sdt);
+              b.vx *= damp; b.vy *= damp;
+
+              const bx = b.x * W, by = b.y * H, br = b.r * Math.min(W, H);
+              // Pocket check
+              let potted = false;
+              for (const pk of pks) {
+                if (Math.hypot(bx - pk.x, by - pk.y) < pk.r * 0.92) {
+                  potted = true;
+                  break;
+                }
+              }
+              if (potted) {
+                if (b.cue) {
+                  b.vx = 0; b.vy = 0; b.active = false;
+                  this.scratchedThisTurn = true;
+                  triggerSfx('bad');
+                  spawnFloater(bx, by, 'Faul! Beyaz düştü', '#f43f5e');
+                } else {
+                  b.active = false; b.vx = 0; b.vy = 0;
+                  this.pottedThisTurn = true;
+                  if (this.turn === 1) this.s1 += b.pts; else this.s2 += b.pts;
+                  triggerSfx(b.heart ? 'heart' : 'score');
+                  spawnParticles(bx, by, b.color, 18);
+                  spawnFloater(bx, by, `+${b.pts}${b.heart ? ' 💖' : ''}`, this.turn === 1 ? '#38e8ff' : '#ff4d8d');
+                  this.syncHud();
+                }
+                continue;
+              }
+
+              // Cushion bounce
+              if (bx - br < tb.l) { b.x = (tb.l + br) / W; b.vx = Math.abs(b.vx) * 0.85; triggerSfx('wall'); }
+              else if (bx + br > tb.r) { b.x = (tb.r - br) / W; b.vx = -Math.abs(b.vx) * 0.85; triggerSfx('wall'); }
+              if (by - br < tb.t) { b.y = (tb.t + br) / H; b.vy = Math.abs(b.vy) * 0.85; triggerSfx('wall'); }
+              else if (by + br > tb.b) { b.y = (tb.b - br) / H; b.vy = -Math.abs(b.vy) * 0.85; triggerSfx('wall'); }
+            }
+
+            // Ball-ball elastic collision
+            for (let i = 0; i < this.balls.length; i++) {
+              const a = this.balls[i]; if (!a.active) continue;
+              for (let j = i + 1; j < this.balls.length; j++) {
+                const b = this.balls[j]; if (!b.active) continue;
+                const ax = a.x * W, ay = a.y * H, bx = b.x * W, by = b.y * H;
+                const rSum = (a.r + b.r) * Math.min(W, H);
+                const dx = bx - ax, dy = by - ay, dist = Math.hypot(dx, dy);
+                if (dist > 0.001 && dist < rSum) {
+                  const nx = dx / dist, ny = dy / dist;
+                  const overlap = (rSum - dist) * 0.52;
+                  a.x -= (nx * overlap) / W; a.y -= (ny * overlap) / H;
+                  b.x += (nx * overlap) / W; b.y += (ny * overlap) / H;
+
+                  const avx = a.vx * W, avy = a.vy * H, bvx = b.vx * W, bvy = b.vy * H;
+                  const rvx = bvx - avx, rvy = bvy - avy;
+                  const velNorm = rvx * nx + rvy * ny;
+                  if (velNorm < 0) {
+                    const imp = -velNorm * 0.94;
+                    a.vx -= (imp * nx) / W; a.vy -= (imp * ny) / H;
+                    b.vx += (imp * nx) / W; b.vy += (imp * ny) / H;
+                    triggerSfx('hit');
+                    spawnParticles((ax + bx) / 2, (ay + by) / 2, '#fff', 5);
+                  }
+                }
+              }
+            }
+          }
+
+          // Check if all stopped
+          let anyMoving = false;
+          for (const b of this.balls) {
+            if (!b.active) continue;
+            if (Math.hypot(b.vx * W, b.vy * H) > 9) anyMoving = true;
+            else { b.vx = 0; b.vy = 0; }
+          }
+
+          if (!anyMoving) {
+            this.moving = false;
+            // Respawn cue ball if scratched
+            if (!this.balls[0].active) {
+              this.balls[0].active = true;
+              this.balls[0].x = 0.28;
+              this.balls[0].y = 0.5;
+              this.balls[0].vx = 0; this.balls[0].vy = 0;
+            }
+            const remaining = this.balls.slice(1).filter((b) => b.active).length;
+            if (remaining === 0) {
+              if (this.s1 > this.s2) finishGame(1, `${state.p1Name} masayı temizledi! (${this.s1} - ${this.s2})`);
+              else if (this.s2 > this.s1) finishGame(2, `${state.p2Name} masayı temizledi! (${this.s2} - ${this.s1})`);
+              else finishGame(0, `Bilardo berabere bitti! (${this.s1} - ${this.s2})`);
+              return;
+            }
+            if (!this.pottedThisTurn || this.scratchedThisTurn) {
+              this.turn = this.turn === 1 ? 2 : 1;
+            }
+            this.syncHud();
+          }
+        },
+        draw(snap = null) {
+          const tb = this.tableBounds();
+          ctx.fillStyle = '#090614'; ctx.fillRect(0, 0, W, H);
+
+          // Neon Billiard Table
+          ctx.save();
+          ctx.fillStyle = '#0d3b32';
+          ctx.strokeStyle = '#14b8a6';
+          ctx.lineWidth = 4;
+          ctx.shadowColor = 'rgba(20, 184, 166, 0.4)';
+          ctx.shadowBlur = 18;
+          roundRect(ctx, tb.l, tb.t, tb.w, tb.h, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Subtle table markings
+          ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(tb.l + tb.w * 0.25, tb.t + 6); ctx.lineTo(tb.l + tb.w * 0.25, tb.b - 6); ctx.stroke();
+
+          // Pockets
+          for (const pk of this.pockets()) {
+            ctx.save();
+            ctx.fillStyle = '#05030b';
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+          }
+
+          const balls = snap ? snap.balls : this.balls;
+          const turn = snap ? snap.turn : this.turn;
+          const moving = snap ? snap.moving : this.moving;
+
+          // Aiming line
+          if (this.aim.active && !moving && balls[0] && balls[0].active) {
+            const cx = balls[0].x * W, cy = balls[0].y * H;
+            const ex = this.aim.nx * W, ey = this.aim.ny * H;
+            const dx = cx - ex, dy = cy - ey;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 10) {
+              const aimColor = turn === 1 ? '#38e8ff' : '#ff4d8d';
+              ctx.save();
+              ctx.strokeStyle = aimColor;
+              ctx.lineWidth = 2.5;
+              ctx.setLineDash([6, 6]);
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(cx + (dx / dist) * Math.min(220, dist * 1.8), cy + (dy / dist) * Math.min(220, dist * 1.8));
+              ctx.stroke();
+              ctx.setLineDash([]);
+              // Cue stick behind ball
+              ctx.strokeStyle = '#ffd166';
+              ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(cx - (dx / dist) * 18, cy - (dy / dist) * 18);
+              ctx.lineTo(cx - (dx / dist) * Math.min(130, dist + 25), cy - (dy / dist) * Math.min(130, dist + 25));
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // Balls
+          const unit = Math.min(W, H);
+          for (const b of balls) {
+            if (!b.active) continue;
+            const x = b.x * W, y = b.y * H, r = b.r * unit;
+            ctx.save();
+            ctx.shadowColor = b.color;
+            ctx.shadowBlur = b.cue ? 14 : 10;
+            ctx.fillStyle = b.color;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+            // Shine
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.3, r * 0.28, 0, Math.PI * 2); ctx.fill();
+            if (b.heart) {
+              ctx.font = `700 ${Math.max(10, Math.floor(r * 1.1))}px Inter, sans-serif`;
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
+              ctx.fillText('♥', x, y + 1);
+            }
+            ctx.restore();
+          }
+          drawFX();
+        },
+        buildTouchUI() {
+          touchControls.className = 'grid grid-cols-1 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <div class="rounded-xl bg-white/5 border border-white/10 px-3 py-2 text-center text-xs text-slate-300">
+              🎱 <strong class="text-white">Nasıl oynanır:</strong> Sırası gelen oyuncu beyaz toptan <strong class="text-amber-300">geriye doğru parmağını çekip bırakarak</strong> vurur. Pembe ♥ topu <strong class="text-pink-300">+2 puan</strong>!
+            </div>`;
+        },
+      };
+
+      // ============================================================
+      // GAME 5: NEON BOWLİNG (5 Frames, 2 Players)
+      // ============================================================
+      const bowlingGame = {
+        meta: {
+          title: 'Neon Bowling',
+          badge: '5 TUR · 10 LOBUT',
+          desc: 'Topu yatayda hizala, parmağınla yukarı fırlat veya "Atış Yap" butonuna dokun! 5 tur sonunda en çok lobut deviren kazanır.',
+          p1Keys: 'Yukarı kaydır veya Atış Yap',
+          p2Keys: 'Sıran gelince yukarı kaydır',
+        },
+        s1: 0, s2: 0, frame: 1, maxFrames: 5, turn: 1, rollInFrame: 1,
+        phase: 'aim', // 'aim' | 'rolling' | 'settle'
+        aimX: 0.5, aimDir: 1, aimAngle: 0, settleTimer: 0,
+        ball: { x: 0.5, y: 0.86, vx: 0, vy: 0, r: 0.036 },
+        pins: [],
+
+        init() {
+          this.s1 = 0; this.s2 = 0; this.frame = 1; this.turn = 1; this.rollInFrame = 1;
+          this.resetPins();
+          this.prepareRoll();
+          this.syncHud();
+        },
+        resetPins() {
+          this.pins = [];
+          const rows = [
+            [0],
+            [-0.5, 0.5],
+            [-1, 0, 1],
+            [-1.5, -0.5, 0.5, 1.5],
+          ];
+          rows.forEach((row, rIdx) => {
+            row.forEach((col) => {
+              this.pins.push({
+                x: 0.5 + col * 0.055,
+                y: 0.25 - rIdx * 0.048,
+                vx: 0, vy: 0,
+                standing: true,
+                hit: false,
+              });
+            });
+          });
+        },
+        prepareRoll() {
+          this.phase = 'aim';
+          this.aimX = 0.5;
+          this.aimDir = 1;
+          this.aimAngle = 0;
+          this.ball = { x: 0.5, y: 0.86, vx: 0, vy: 0, r: 0.036 };
+          this.syncHud();
+        },
+        canLocalThrow() {
+          if (this.phase !== 'aim') return false;
+          if (state.playMode === 'local') return true;
+          if (!state.netConnected) return true;
+          return (this.turn === 1 && state.netRole === 'host') || (this.turn === 2 && state.netRole === 'guest');
+        },
+        syncHud() {
+          hudScoreP1.textContent = String(this.s1);
+          hudScoreP2.textContent = String(this.s2);
+          const who = this.turn === 1 ? state.p1Name : state.p2Name;
+          hudCenter.textContent = `Tur ${this.frame}/${this.maxFrames} · ${who} (${this.rollInFrame}. atış)`;
+        },
+        getSnapshot() {
+          const who = this.turn === 1 ? state.p1Name : state.p2Name;
+          return {
+            type: 'snap', game: 'bowling', s1: this.s1, s2: this.s2, turn: this.turn, phase: this.phase,
+            hudCenter: `Tur ${this.frame}/${this.maxFrames} · ${who} (${this.rollInFrame}. atış)`,
+            aimX: this.aimX, aimAngle: this.aimAngle,
+            ball: { x: this.ball.x, y: this.ball.y, r: this.ball.r },
+            pins: this.pins.map((p) => ({ x: p.x, y: p.y, standing: p.standing })),
+          };
+        },
+        launch(nx, nvx, power = 0.95) {
+          if (this.phase !== 'aim') return;
+          this.ball.x = Math.max(0.32, Math.min(0.68, nx));
+          this.ball.y = 0.86;
+          this.ball.vx = Math.max(-0.35, Math.min(0.35, nvx));
+          this.ball.vy = -Math.max(0.75, Math.min(1.25, power));
+          this.phase = 'rolling';
+          triggerSfx('bow');
+        },
+        throwFromRemote(nx, nvx, power) {
+          if (this.turn !== 2 || this.phase !== 'aim') return;
+          this.launch(nx, nvx, power);
+        },
+        quickThrow() {
+          if (!this.canLocalThrow()) return;
+          const ax = (state.netRole === 'guest' && net.guestSnapshot) ? net.guestSnapshot.aimX : this.aimX;
+          const ang = (state.netRole === 'guest' && net.guestSnapshot) ? net.guestSnapshot.aimAngle : this.aimAngle;
+          const nvx = Math.sin(ang) * 0.25;
+          if (state.netRole === 'guest' && state.netConnected) sendNet({ type: 'bowlThrow', nx: ax, nvx, power: 1.08 });
+          else this.launch(ax, nvx, 1.08);
+        },
+        onPointerUp(sx, sy, ex, ey) {
+          if (!this.canLocalThrow()) return;
+          const dy = sy - ey;
+          if (dy < 0.06) return;
+          const dx = ex - sx;
+          const power = Math.min(1.22, 0.78 + dy * 1.1);
+          const nvx = dx * 0.85;
+          const startLaneX = Math.max(0.33, Math.min(0.67, sx));
+          if (state.netRole === 'guest' && state.netConnected) sendNet({ type: 'bowlThrow', nx: startLaneX, nvx, power });
+          else this.launch(startLaneX, nvx, power);
+        },
+        update(dt) {
+          if (this.phase === 'aim') {
+            this.aimX += this.aimDir * 0.26 * dt;
+            if (this.aimX > 0.64) { this.aimX = 0.64; this.aimDir = -1; }
+            if (this.aimX < 0.36) { this.aimX = 0.36; this.aimDir = 1; }
+            this.aimAngle = Math.sin(performance.now() / 360) * 0.25;
+            this.ball.x = this.aimX;
+            return;
+          }
+
+          if (this.phase === 'rolling') {
+            this.ball.x += this.ball.vx * dt;
+            this.ball.y += this.ball.vy * dt;
+            // Gutter bounds
+            if (this.ball.x < 0.29 || this.ball.x > 0.71) {
+              this.ball.vx = 0;
+            }
+            const unit = Math.min(W, H);
+            const bx = this.ball.x * W, by = this.ball.y * H, br = this.ball.r * unit;
+            const pr = 0.019 * unit;
+
+            // Ball-pin collisions
+            for (const p of this.pins) {
+              if (!p.standing) continue;
+              const px = p.x * W, py = p.y * H;
+              const dist = Math.hypot(px - bx, py - by);
+              if (dist < br + pr) {
+                p.standing = false;
+                p.hit = true;
+                const ang = Math.atan2(py - by, px - bx);
+                p.vx = Math.cos(ang) * 0.65 + this.ball.vx * 0.5;
+                p.vy = Math.sin(ang) * 0.65 + this.ball.vy * 0.45;
+                triggerSfx('pin');
+                spawnParticles(px, py, '#ffd166', 7);
+              }
+            }
+
+            // Pin-pin cascade
+            for (const p of this.pins) {
+              if (!p.standing) {
+                p.x += p.vx * dt; p.y += p.vy * dt;
+                p.vx *= 0.94; p.vy *= 0.94;
+                const px = p.x * W, py = p.y * H;
+                for (const o of this.pins) {
+                  if (!o.standing) continue;
+                  const ox = o.x * W, oy = o.y * H;
+                  if (Math.hypot(ox - px, oy - py) < pr * 2.2) {
+                    o.standing = false; o.hit = true;
+                    const ang = Math.atan2(oy - py, ox - px);
+                    o.vx = Math.cos(ang) * 0.45; o.vy = Math.sin(ang) * 0.45;
+                    triggerSfx('pin');
+                    spawnParticles(ox, oy, '#ff4d8d', 5);
+                  }
+                }
+              }
+            }
+
+            if (this.ball.y < 0.02) {
+              this.phase = 'settle';
+              this.settleTimer = 0.85;
+            }
+            return;
+          }
+
+          if (this.phase === 'settle') {
+            for (const p of this.pins) {
+              if (!p.standing) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy *= 0.9; }
+            }
+            this.settleTimer -= dt;
+            if (this.settleTimer <= 0) {
+              let newlyKnocked = 0;
+              for (const p of this.pins) {
+                if (p.hit) { newlyKnocked += 1; p.hit = false; }
+              }
+              const remaining = this.pins.filter((p) => p.standing).length;
+              let bonus = 0;
+              if (this.rollInFrame === 1 && remaining === 0) {
+                bonus = 3;
+                spawnFloater(W / 2, H * 0.35, 'STRIKE! +3 BONUS 🔥', '#ffd166');
+                triggerSfx('heart');
+              } else if (this.rollInFrame === 2 && remaining === 0) {
+                bonus = 1;
+                spawnFloater(W / 2, H * 0.35, 'SPARE! +1 BONUS ✨', '#38e8ff');
+                triggerSfx('score');
+              } else if (newlyKnocked > 0) {
+                spawnFloater(W / 2, H * 0.35, `+${newlyKnocked} Lobut!`, this.turn === 1 ? '#38e8ff' : '#ff4d8d');
+                triggerSfx('score');
+              } else {
+                spawnFloater(W / 2, H * 0.35, 'Kanal! 0 puan', '#94a3b8');
+              }
+
+              if (this.turn === 1) this.s1 += newlyKnocked + bonus;
+              else this.s2 += newlyKnocked + bonus;
+
+              // Advance roll / turn / frame
+              if (this.rollInFrame === 1 && remaining > 0) {
+                this.rollInFrame = 2;
+                this.prepareRoll();
+              } else {
+                this.rollInFrame = 1;
+                if (this.turn === 1) {
+                  this.turn = 2;
+                  this.resetPins();
+                  this.prepareRoll();
+                } else {
+                  if (this.frame >= this.maxFrames) {
+                    if (this.s1 > this.s2) finishGame(1, `${state.p1Name} bowling şampiyonu! (${this.s1} - ${this.s2})`);
+                    else if (this.s2 > this.s1) finishGame(2, `${state.p2Name} bowling şampiyonu! (${this.s2} - ${this.s1})`);
+                    else finishGame(0, `Bowling berabere bitti! (${this.s1} - ${this.s2})`);
+                    return;
+                  }
+                  this.frame += 1;
+                  this.turn = 1;
+                  this.resetPins();
+                  this.prepareRoll();
+                }
+              }
+            }
+          }
+        },
+        draw(snap = null) {
+          drawBgGrid();
+          const laneL = W * 0.28, laneR = W * 0.72, laneW = laneR - laneL;
+
+          // Gutters & Neon Lane
+          ctx.fillStyle = '#0c0820'; ctx.fillRect(laneL - 22, 0, laneW + 44, H);
+          const grad = ctx.createLinearGradient(0, 0, 0, H);
+          grad.addColorStop(0, '#1e1640'); grad.addColorStop(1, '#2b1d52');
+          ctx.fillStyle = grad; ctx.fillRect(laneL, 0, laneW, H);
+
+          ctx.strokeStyle = '#38e8ff'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(laneL, 0); ctx.lineTo(laneL, H); ctx.moveTo(laneR, 0); ctx.lineTo(laneR, H); ctx.stroke();
+
+          // Lane arrows
+          ctx.fillStyle = 'rgba(255, 209, 102, 0.35)';
+          for (let i = -2; i <= 2; i++) {
+            const ax = W / 2 + i * (laneW * 0.14), ay = H * 0.62;
+            ctx.beginPath(); ctx.moveTo(ax, ay - 9); ctx.lineTo(ax - 5, ay + 5); ctx.lineTo(ax + 5, ay + 5); ctx.closePath(); ctx.fill();
+          }
+
+          const pins = snap ? snap.pins : this.pins;
+          const ball = snap ? snap.ball : this.ball;
+          const phase = snap ? snap.phase : this.phase;
+          const turn = snap ? snap.turn : this.turn;
+          const aimAngle = snap ? snap.aimAngle : this.aimAngle;
+          const unit = Math.min(W, H);
+
+          // Pins
+          for (const p of pins) {
+            const px = p.x * W, py = p.y * H, pr = 0.019 * unit;
+            ctx.save();
+            ctx.globalAlpha = p.standing ? 1 : 0.4;
+            ctx.shadowColor = p.standing ? '#ffd166' : '#ff4d8d';
+            ctx.shadowBlur = p.standing ? 10 : 4;
+            ctx.fillStyle = p.standing ? '#ffffff' : '#fda4af';
+            ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ff4d8d'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(px, py, pr * 0.55, 0, Math.PI * 2); ctx.stroke();
+            ctx.restore();
+          }
+
+          // Aim guide arrow
+          const bx = ball.x * W, by = ball.y * H, br = ball.r * unit;
+          if (phase === 'aim') {
+            ctx.save();
+            ctx.strokeStyle = turn === 1 ? '#38e8ff' : '#ff4d8d';
+            ctx.lineWidth = 3; ctx.setLineDash([6, 6]);
+            ctx.beginPath(); ctx.moveTo(bx, by - br);
+            ctx.lineTo(bx + Math.sin(aimAngle) * 110, by - br - Math.cos(aimAngle) * 110);
+            ctx.stroke(); ctx.restore();
+          }
+
+          // Bowling Ball
+          const ballCol = turn === 1 ? '#38e8ff' : '#ff4d8d';
+          ctx.save();
+          ctx.shadowColor = ballCol; ctx.shadowBlur = 18; ctx.fillStyle = ballCol;
+          ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#090614';
+          ctx.beginPath(); ctx.arc(bx - br * 0.25, by - br * 0.2, br * 0.14, 0, Math.PI * 2);
+          ctx.arc(bx + br * 0.2, by - br * 0.22, br * 0.14, 0, Math.PI * 2);
+          ctx.arc(bx, by + br * 0.15, br * 0.16, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          drawFX();
+        },
+        buildTouchUI() {
+          touchControls.className = 'grid grid-cols-1 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <button type="button" id="bowlThrowBtn" class="touch-btn py-3.5 rounded-xl bg-gradient-to-r from-cyan-500/30 via-fuchsia-500/30 to-pink-500/30 border border-white/25 text-white font-extrabold text-sm shadow-lg">
+              🎳 Atış Yap! (veya ekranda yukarı kaydır)
+            </button>`;
+          document.getElementById('bowlThrowBtn').addEventListener('pointerdown', (e) => {
+            e.preventDefault(); ensureAudio(); bowlingGame.quickThrow();
+          });
+        },
+      };
+
+      // ============================================================
+      // GAME 6: OKLA AVLANMA (2-Player Archery Hunt)
+      // ============================================================
+      const archeryGame = {
+        meta: {
+          title: 'Okla Avlanma',
+          badge: '45 SANİYE · HEDEF AVI',
+          desc: 'Parmağınla geriye çekip ok fırlat! Geyik (+3), Altın Kuş (+2), Uçan Kalp (+4) vur; kırmızı bombalara (-2) dikkat et!',
+          p1Keys: 'Sol yay · Geri çek-bırak',
+          p2Keys: 'Sağ yay · Geri çek-bırak',
+        },
+        s1: 0, s2: 0, timeLeft: 45, targets: [], arrows: [], spawnTimer: 0,
+        aim: { active: false, owner: 1, sx: 0, sy: 0, ex: 0, ey: 0 },
+
+        init() {
+          this.s1 = 0; this.s2 = 0; this.timeLeft = 45;
+          this.targets = []; this.arrows = []; this.spawnTimer = 0.2;
+          this.aim = { active: false, owner: 1, sx: 0, sy: 0, ex: 0, ey: 0 };
+          for (let i = 0; i < 4; i++) this.spawnTarget();
+          this.syncHud();
+        },
+        spawnTarget() {
+          const r = Math.random();
+          let kind = 'bird', emoji = '🐦', pts = 2, rad = 0.036, spd = 0.17 + Math.random() * 0.1;
+          if (r < 0.28) { kind = 'deer'; emoji = '🦌'; pts = 3; rad = 0.042; spd = 0.14 + Math.random() * 0.08; }
+          else if (r < 0.44) { kind = 'heart'; emoji = '💖'; pts = 4; rad = 0.034; spd = 0.21 + Math.random() * 0.09; }
+          else if (r < 0.62) { kind = 'bomb'; emoji = '💣'; pts = -2; rad = 0.036; spd = 0.15 + Math.random() * 0.07; }
+
+          const fromLeft = Math.random() < 0.5;
+          const yLane = kind === 'deer' ? 0.52 + Math.random() * 0.14 : 0.14 + Math.random() * 0.34;
+          this.targets.push({
+            x: fromLeft ? -0.05 : 1.05,
+            y: yLane,
+            vx: fromLeft ? spd : -spd,
+            kind, emoji, pts, r: rad,
+            bob: Math.random() * 6,
+          });
+        },
+        syncHud() {
+          hudScoreP1.textContent = String(this.s1);
+          hudScoreP2.textContent = String(this.s2);
+          const sec = Math.ceil(this.timeLeft);
+          hudCenter.textContent = sec <= 10 ? `🔥 Son ${sec} sn!` : `🏹 ${sec} sn`;
+        },
+        getSnapshot() {
+          const sec = Math.ceil(this.timeLeft);
+          return {
+            type: 'snap', game: 'archery', s1: this.s1, s2: this.s2,
+            hudCenter: sec <= 10 ? `🔥 Son ${sec} sn!` : `🏹 ${sec} sn`,
+            targets: this.targets.map((t) => ({ x: t.x, y: t.y, emoji: t.emoji, r: t.r, kind: t.kind })),
+            arrows: this.arrows.map((a) => ({ x: a.x, y: a.y, vx: a.vx, vy: a.vy, owner: a.owner })),
+          };
+        },
+        bowPos(owner) {
+          return owner === 1 ? { x: 0.16, y: 0.86 } : { x: 0.84, y: 0.86 };
+        },
+        fireArrow(owner, vx, vy) {
+          const bp = this.bowPos(owner);
+          this.arrows.push({ x: bp.x, y: bp.y, vx, vy, owner });
+          triggerSfx('bow');
+        },
+        quickFire(owner) {
+          if (state.status !== 'playing') return;
+          const vx = owner === 1 ? 0.42 + Math.random() * 0.22 : -(0.42 + Math.random() * 0.22);
+          const vy = -(0.88 + Math.random() * 0.22);
+          if (state.netRole === 'guest' && state.netConnected) sendNet({ type: 'arrowShoot', vx, vy });
+          else this.fireArrow(owner, vx, vy);
+        },
+        onPointerDown(nx, ny) {
+          let owner = 1;
+          if (state.playMode === 'online' && state.netConnected) owner = state.netRole === 'host' ? 1 : 2;
+          else owner = nx < 0.5 ? 1 : 2;
+          this.aim = { active: true, owner, sx: nx, sy: ny, ex: nx, ey: ny };
+        },
+        onPointerMove(nx, ny) {
+          if (!this.aim.active) return;
+          this.aim.ex = nx; this.aim.ey = ny;
+        },
+        onPointerUp(sx, sy, ex, ey) {
+          if (!this.aim.active) return;
+          const owner = this.aim.owner;
+          this.aim.active = false;
+          const dx = sx - ex, dy = sy - ey;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.03) return;
+          const scale = Math.min(0.32, dist) * 4.4;
+          const vx = (dx / dist) * scale;
+          const vy = (dy / dist) * scale;
+          if (state.netRole === 'guest' && state.netConnected) sendNet({ type: 'arrowShoot', vx, vy });
+          else this.fireArrow(owner, vx, vy);
+        },
+        update(dt) {
+          this.timeLeft = Math.max(0, this.timeLeft - dt);
+          this.syncHud();
+          if (this.timeLeft <= 0) {
+            if (this.s1 > this.s2) finishGame(1, `${state.p1Name} usta okçu! (${this.s1} - ${this.s2})`);
+            else if (this.s2 > this.s1) finishGame(2, `${state.p2Name} usta okçu! (${this.s2} - ${this.s1})`);
+            else finishGame(0, `Okçuluk berabere bitti! (${this.s1} - ${this.s2})`);
+            return;
+          }
+
+          this.spawnTimer -= dt;
+          if (this.spawnTimer <= 0 && this.targets.length < 7) {
+            this.spawnTarget();
+            this.spawnTimer = this.timeLeft < 12 ? 0.65 : 1.05;
+          }
+
+          for (let i = this.targets.length - 1; i >= 0; i--) {
+            const t = this.targets[i];
+            t.x += t.vx * dt;
+            t.bob += dt * 5;
+            if (t.kind === 'bird' || t.kind === 'heart') t.y += Math.sin(t.bob) * 0.04 * dt;
+            if (t.x < -0.1 || t.x > 1.1) this.targets.splice(i, 1);
+          }
+
+          const unit = Math.min(W, H);
+          for (let i = this.arrows.length - 1; i >= 0; i--) {
+            const a = this.arrows[i];
+            a.x += a.vx * dt;
+            a.y += a.vy * dt;
+            a.vy += 0.92 * dt; // Gravity arc
+
+            if (a.x < -0.1 || a.x > 1.1 || a.y > 1.1 || a.y < -0.3) {
+              this.arrows.splice(i, 1);
+              continue;
+            }
+
+            let hit = false;
+            for (let j = this.targets.length - 1; j >= 0; j--) {
+              const t = this.targets[j];
+              if (Math.hypot((a.x - t.x) * W, (a.y - t.y) * H) < t.r * unit + 10) {
+                hit = true;
+                if (a.owner === 1) this.s1 = Math.max(0, this.s1 + t.pts);
+                else this.s2 = Math.max(0, this.s2 + t.pts);
+                triggerSfx(t.pts < 0 ? 'bad' : (t.pts >= 3 ? 'heart' : 'star'));
+                const col = t.pts < 0 ? '#f43f5e' : (a.owner === 1 ? '#38e8ff' : '#ff4d8d');
+                spawnParticles(t.x * W, t.y * H, col, 16);
+                spawnFloater(t.x * W, t.y * H, `${t.pts > 0 ? '+' : ''}${t.pts} ${t.emoji}`, col);
+                this.targets.splice(j, 1);
+                break;
+              }
+            }
+            if (hit) this.arrows.splice(i, 1);
+          }
+        },
+        draw(snap = null) {
+          // Twilight Forest Background
+          const sky = ctx.createLinearGradient(0, 0, 0, H);
+          sky.addColorStop(0, '#0a0820');
+          sky.addColorStop(0.68, '#171238');
+          sky.addColorStop(1, '#0d1f26');
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+          // Ground hill
+          ctx.fillStyle = '#0c292b';
+          ctx.beginPath(); ctx.moveTo(0, H * 0.72); ctx.quadraticCurveTo(W * 0.5, H * 0.65, W, H * 0.72); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+          // Moon
+          ctx.save(); ctx.fillStyle = 'rgba(255, 232, 163, 0.22)'; ctx.beginPath(); ctx.arc(W * 0.5, H * 0.22, 34, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+          const targets = snap ? snap.targets : this.targets;
+          const arrows = snap ? snap.arrows : this.arrows;
+          const unit = Math.min(W, H);
+
+          // Draw Targets
+          for (const t of targets) {
+            const tx = t.x * W, ty = t.y * H, tr = t.r * unit;
+            ctx.save();
+            ctx.fillStyle = t.kind === 'bomb' ? 'rgba(244,63,94,0.22)' : 'rgba(255,209,102,0.16)';
+            ctx.strokeStyle = t.kind === 'bomb' ? '#f43f5e' : '#ffd166';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(tx, ty, tr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = `${Math.max(16, Math.floor(tr * 1.25))}px Inter, sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(t.emoji, tx, ty + 1);
+            ctx.restore();
+          }
+
+          // Draw Bows
+          [1, 2].forEach((owner) => {
+            const bp = this.bowPos(owner);
+            const bx = bp.x * W, by = bp.y * H;
+            const col = owner === 1 ? '#38e8ff' : '#ff4d8d';
+            ctx.save();
+            ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.shadowColor = col; ctx.shadowBlur = 14;
+            ctx.beginPath(); ctx.arc(bx, by, 22, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+            ctx.fillStyle = col; ctx.font = '800 11px Inter, sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(owner === 1 ? state.p1Name.slice(0, 8) : state.p2Name.slice(0, 8), bx, by + 22);
+            ctx.restore();
+          });
+
+          // Draw Aim Trajectory Preview
+          if (this.aim.active) {
+            const bp = this.bowPos(this.aim.owner);
+            const dx = this.aim.sx - this.aim.ex, dy = this.aim.sy - this.aim.ey;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0.03) {
+              const scale = Math.min(0.32, dist) * 4.4;
+              const vx = (dx / dist) * scale, vy = (dy / dist) * scale;
+              ctx.save();
+              ctx.fillStyle = this.aim.owner === 1 ? '#38e8ff' : '#ff4d8d';
+              for (let k = 1; k <= 8; k++) {
+                const tt = k * 0.055;
+                const px = (bp.x + vx * tt) * W;
+                const py = (bp.y + vy * tt + 0.5 * 0.92 * tt * tt) * H;
+                ctx.globalAlpha = 1 - k * 0.09;
+                ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+              }
+              ctx.restore();
+            }
+          }
+
+          // Draw Arrows
+          for (const a of arrows) {
+            const ax = a.x * W, ay = a.y * H;
+            const ang = Math.atan2(a.vy * H, a.vx * W);
+            const col = a.owner === 1 ? '#38e8ff' : '#ff4d8d';
+            ctx.save();
+            ctx.translate(ax, ay); ctx.rotate(ang);
+            ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.shadowColor = col; ctx.shadowBlur = 10;
+            ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(10, 0); ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(6, -4); ctx.lineTo(6, 4); ctx.closePath(); ctx.fill();
+            ctx.restore();
+          }
+          drawFX();
+        },
+        buildTouchUI() {
+          if (state.playMode === 'online' && state.netConnected) {
+            const isHost = state.netRole === 'host', who = isHost ? state.p1Name : state.p2Name;
+            const cls = isHost ? 'bg-cyan-500/20 border-cyan-300/40 text-cyan-100' : 'bg-pink-500/20 border-pink-300/40 text-pink-100';
+            touchControls.className = 'grid grid-cols-1 pt-0.5 shrink-0';
+            touchControls.innerHTML = `<button type="button" id="archQuickSolo" class="touch-btn py-3 rounded-xl border font-extrabold text-xs sm:text-sm ${cls}">🏹 ${escapeHtml(who)} · Ekranda Geri Çek-Bırak (veya Hızlı Ok At)</button>`;
+            document.getElementById('archQuickSolo').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); archeryGame.quickFire(isHost ? 1 : 2); });
+            return;
+          }
+          touchControls.className = 'grid grid-cols-2 gap-3 pt-0.5 shrink-0';
+          touchControls.innerHTML = `
+            <button type="button" id="archQuick1" class="touch-btn py-3 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-100 font-extrabold text-xs">🏹 ${escapeHtml(state.p1Name)} Hızlı Ok</button>
+            <button type="button" id="archQuick2" class="touch-btn py-3 rounded-xl bg-pink-500/20 border border-pink-400/40 text-pink-100 font-extrabold text-xs">🏹 ${escapeHtml(state.p2Name)} Hızlı Ok</button>`;
+          document.getElementById('archQuick1').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); archeryGame.quickFire(1); });
+          document.getElementById('archQuick2').addEventListener('pointerdown', (e) => { e.preventDefault(); ensureAudio(); archeryGame.quickFire(2); });
+        },
+      };
+
+      const games = {
+        hockey: hockeyGame,
+        stars: starsGame,
+        reflex: reflexGame,
+        pool: poolGame,
+        bowling: bowlingGame,
+        archery: archeryGame,
+      };
+
+      function bindHoldButtons() {
+        touchControls.querySelectorAll('[data-hold]').forEach((btn) => {
+          const prop = btn.getAttribute('data-hold');
+          const down = (e) => { e.preventDefault(); ensureAudio(); touchState[prop] = true; btn.classList.add('pressed'); if (state.netRole === 'guest' && state.netConnected) sendGuestInput(); };
+          const up = (e) => { e.preventDefault(); touchState[prop] = false; btn.classList.remove('pressed'); if (state.netRole === 'guest' && state.netConnected) sendGuestInput(); };
+          btn.addEventListener('pointerdown', down); btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', up); btn.addEventListener('pointercancel', up);
+        });
+      }
+
+      function clearTouchState() {
+        Object.keys(touchState).forEach((k) => { touchState[k] = false; });
+        net.localDrag = { active: false, startX: null, startY: null, x: null, y: null };
+      }
+
+      // --- UI Sync ---
+      function syncNamesAndScores() {
+        titleP1.textContent = state.p1Name; titleP2.textContent = state.p2Name;
+        boardNameP1.textContent = state.p1Name; boardNameP2.textContent = state.p2Name;
+        hudNameP1.textContent = state.p1Name; hudNameP2.textContent = state.p2Name;
+        hintP1Name.textContent = state.p1Name; hintP2Name.textContent = state.p2Name;
+        seriesScoreP1.textContent = String(state.seriesP1); seriesScoreP2.textContent = String(state.seriesP2);
+        soundIcon.textContent = state.soundOn ? '🔊' : '🔇'; soundLabel.textContent = state.soundOn ? 'Ses Açık' : 'Sessiz';
+        games[state.activeGame].buildTouchUI();
+      }
+
+      function showOverlay({ badge, title, desc, btnText, showHints = true, showReward = false, guestWait = false }) {
+        net.lastOverlay = { badge, title, desc, btnText, showHints, showReward };
+        overlayBadge.textContent = badge; overlayTitle.textContent = title; overlayDesc.textContent = desc;
+        overlayPrimaryBtn.textContent = btnText; overlayPrimaryBtn.disabled = !!guestWait;
+        overlayPrimaryBtn.classList.toggle('opacity-60', !!guestWait);
+        overlayControlsHint.classList.toggle('hidden', !showHints);
+        const hasReward = showReward && state.reward.trim().length > 0;
+        overlayRewardBox.classList.toggle('hidden', !hasReward);
+        if (hasReward) overlayRewardText.textContent = state.reward.trim();
+        stageOverlay.classList.remove('hidden');
+      }
+
+      function hideOverlay() { stageOverlay.classList.add('hidden'); }
+
+      function setPlayMode(mode) {
+        state.playMode = mode;
+        modeOnlineBtn.classList.toggle('active', mode === 'online');
+        modeLocalBtn.classList.toggle('active', mode === 'local');
+        onlinePanel.classList.toggle('hidden', mode !== 'online');
+        if (mode === 'local' && (state.netConnected || state.netRole !== 'none')) cleanupNet();
+        syncNamesAndScores();
+      }
+
+      function selectGame(gameKey) {
+        if (state.netRole === 'guest' && state.netConnected) return;
+        stopLoop(); clearTouchState(); particles = []; floaters = [];
+        state.activeGame = gameKey; state.status = 'idle';
+        gameTabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-game') === gameKey));
+        const g = games[gameKey]; g.init();
+        hintP1Keys.textContent = g.meta.p1Keys; hintP2Keys.textContent = g.meta.p2Keys;
+        syncNamesAndScores();
+        pauseBtn.disabled = true; pauseBtn.textContent = 'Duraklat';
+        showOverlay({ badge: g.meta.badge, title: g.meta.title, desc: g.meta.desc, btnText: 'Oyuna Başla ▶', showHints: true, showReward: false });
+        sendMetaToGuest(); renderCurrentFrame();
+      }
+
+      function startGame() {
+        if (state.netRole === 'guest' && state.netConnected) return;
+        ensureAudio(); particles = []; floaters = []; clearTouchState();
+        games[state.activeGame].init(); state.status = 'playing';
+        hideOverlay(); pauseBtn.disabled = false; pauseBtn.textContent = 'Duraklat';
+        sendMetaToGuest(); startLoop();
+      }
+
+      function togglePause() {
+        if (state.netRole === 'guest' && state.netConnected) return;
+        if (state.status === 'playing') {
+          state.status = 'paused'; stopLoop(); pauseBtn.textContent = 'Devam Et';
+          showOverlay({ badge: 'DURAKLATILDI', title: 'Kısa Bir Mola ☕', desc: 'Hazır olduğunuzda kaldığınız yerden devam edebilirsiniz.', btnText: 'Devam Et ▶', showHints: true, showReward: false });
+          sendMetaToGuest();
+        } else if (state.status === 'paused') {
+          ensureAudio(); state.status = 'playing'; hideOverlay(); pauseBtn.textContent = 'Duraklat';
+          sendMetaToGuest(); startLoop();
+        }
+      }
+
+      function finishGame(winnerNum, subtitle) {
+        state.status = 'gameover'; stopLoop(); clearTouchState(); pauseBtn.disabled = true; triggerSfx('win');
+        if (winnerNum === 1) state.seriesP1 += 1; else if (winnerNum === 2) state.seriesP2 += 1;
+        saveState(); syncNamesAndScores();
+        const title = winnerNum === 1 ? `🎉 ${state.p1Name} Kazandı!` : winnerNum === 2 ? `💖 ${state.p2Name} Kazandı!` : '🤝 Berabere!';
+        showOverlay({ badge: 'TUR TAMAMLANDI', title, desc: subtitle, btnText: 'Tekrar Oyna ↻', showHints: false, showReward: winnerNum !== 0 });
+        sendMetaToGuest();
+      }
+
+      // --- Main Loop ---
+      let rafId = null, lastTs = 0;
+
+      function renderCurrentFrame() {
+        const g = games[state.activeGame];
+        if (!g || !g.draw) return;
+        if (state.netRole === 'guest' && state.netConnected && net.guestSnapshot && net.guestSnapshot.game === state.activeGame) g.draw(net.guestSnapshot);
+        else g.draw();
+      }
+
+      function loop(ts) {
+        if (state.status !== 'playing') return;
+        const dt = Math.min(0.04, (ts - lastTs) / 1000);
+        lastTs = ts;
+        const g = games[state.activeGame];
+        g.update(dt); updateFX(dt); g.draw();
+
+        if (state.netRole === 'host' && state.netConnected) {
+          net.syncAccum += dt;
+          if (net.syncAccum >= 0.032) { net.syncAccum = 0; sendNet(g.getSnapshot()); }
+        }
+        if (state.status === 'playing') rafId = requestAnimationFrame(loop);
+      }
+
+      function startLoop() { stopLoop(); lastTs = performance.now(); rafId = requestAnimationFrame(loop); }
+      function stopLoop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+      // --- Listeners ---
+      modeOnlineBtn.addEventListener('click', () => setPlayMode('online'));
+      modeLocalBtn.addEventListener('click', () => setPlayMode('local'));
+      createRoomBtn.addEventListener('click', createOnlineRoom);
+      joinRoomBtn.addEventListener('click', joinOnlineRoom);
+      disconnectBtn.addEventListener('click', cleanupNet);
+
+      copyCodeBtn.addEventListener('click', () => { if (state.roomCode) copyText(state.roomCode, `Oda kodu (${state.roomCode}) kopyalandı!`); });
+      copyLinkBtn.addEventListener('click', () => {
+        if (!state.roomCode) return;
+        const base = window.location.href.split('?')[0];
+        if (base.startsWith('http')) copyText(`${base}?oda=${state.roomCode}`, 'Davet linki kopyalandı!');
+        else copyText(state.roomCode, `Oda kodu (${state.roomCode}) kopyalandı!`);
+      });
+
+      gameTabs.forEach((tab) => tab.addEventListener('click', () => { ensureAudio(); selectGame(tab.getAttribute('data-game')); }));
+      overlayPrimaryBtn.addEventListener('click', () => { if (state.status === 'paused') togglePause(); else startGame(); });
+      pauseBtn.addEventListener('click', togglePause);
+      restartBtn.addEventListener('click', startGame);
+
+      soundToggle.addEventListener('click', () => { state.soundOn = !state.soundOn; saveState(); syncNamesAndScores(); if (state.soundOn) rawSfx.star(); });
+      settingsToggle.addEventListener('click', () => settingsPanel.classList.toggle('hidden'));
+      resetSeriesBtn.addEventListener('click', () => { if (state.netRole === 'guest' && state.netConnected) return; state.seriesP1 = 0; state.seriesP2 = 0; saveState(); syncNamesAndScores(); sendMetaToGuest(); });
+
+      inputP1.addEventListener('input', () => { state.p1Name = inputP1.value.trim() || 'Oyuncu 1'; saveState(); syncNamesAndScores(); sendMetaToGuest(); });
+      inputP2.addEventListener('input', () => { state.p2Name = inputP2.value.trim() || 'Oyuncu 2'; saveState(); syncNamesAndScores(); sendMetaToGuest(); });
+      inputReward.addEventListener('input', () => { state.reward = inputReward.value; saveState(); sendMetaToGuest(); });
+
+      window.addEventListener('resize', resizeCanvas);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && net.peer && !net.peer.destroyed && net.peer.disconnected) {
+          try { net.peer.reconnect(); } catch (_) {}
+        }
+      });
+
+      // --- Boot ---
+      window.onload = () => {
+        loadSaved();
+        inputP1.value = state.p1Name; inputP2.value = state.p2Name; inputReward.value = state.reward;
+        try {
+          const urlCode = new URLSearchParams(window.location.search).get('oda');
+          if (urlCode) { joinCodeInput.value = urlCode.replace(/\D/g, '').slice(0, 6); setPlayMode('online'); }
+        } catch (_) {}
+        resizeCanvas(); updateNetUI(); selectGame('hockey');
+      };
+    })();
+  </script>
+</body>
+</html>
